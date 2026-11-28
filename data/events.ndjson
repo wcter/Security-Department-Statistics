@@ -2070,3 +2070,7 @@
 {"t":"2026-11-28T07:32:42.043Z","type":"join","id":4428575194,"u":"xrz_iviv","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-11-28T07:32:42.043Z","type":"join","id":1121393997,"u":"Esix_x","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-11-28T07:32:42.043Z","type":"leave","id":3733322994,"u":"Erikwarior0411","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-11-28T19:54:17.014Z","type":"demote","id":96185281,"u":"Dr_Luxxe","from":252,"to":1,"fromRoleId":30919760,"roleId":12884901889,"fromName":"O5 Council","toName":"Member","heldDays":0.952}
+{"t":"2026-11-28T19:54:17.014Z","type":"promote","id":86217781,"u":"Turntapp","from":252,"to":253,"fromRoleId":30919760,"roleId":668323001,"fromName":"O5 Council","toName":"Overseer","heldDays":0.952}
+{"t":"2026-11-28T19:54:17.014Z","type":"demote","id":927075105,"u":"Valklist","from":252,"to":1,"fromRoleId":30919760,"roleId":12884901889,"fromName":"O5 Council","toName":"Member","heldDays":0.952}
+{"t":"2026-11-28T19:54:17.014Z","type":"promote","id":694455306,"u":"GiveMeSpace1","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":68.632}
