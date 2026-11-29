@@ -2081,3 +2081,11 @@
 {"t":"2026-11-29T07:07:05.452Z","type":"join","id":2326018254,"u":"3bycczek2","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-11-29T07:07:05.452Z","type":"join","id":2850747209,"u":"commtingtrolling","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-11-29T07:07:05.452Z","type":"rejoin","id":2490248923,"u":"chutttnee9876","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-11-29T20:22:53.545Z","type":"promote","id":234810404,"u":"Toximay","from":1,"to":255,"fromRoleId":12884901889,"roleId":30919759,"fromName":"Member","toName":"The Administrator","heldDays":0.553}
+{"t":"2026-11-29T20:22:53.545Z","type":"promote","id":96185281,"u":"Dr_Luxxe","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":1.02}
+{"t":"2026-11-29T20:22:53.545Z","type":"promote","id":24529411,"u":"mario102030405","from":1,"to":254,"fromRoleId":12884901889,"roleId":523836081,"fromName":"Member","toName":"Chairman of the Council","heldDays":0.553}
+{"t":"2026-11-29T20:22:53.545Z","type":"promote","id":86217781,"u":"Turntapp","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":0.553}
+{"t":"2026-11-29T20:22:53.545Z","type":"promote","id":674166621,"u":"wcter","from":1,"to":253,"fromRoleId":12884901889,"roleId":668323001,"fromName":"Member","toName":"Overseer","heldDays":0.553}
+{"t":"2026-11-29T20:22:53.545Z","type":"promote","id":927075105,"u":"Valklist","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":1.02}
+{"t":"2026-11-29T20:22:53.545Z","type":"promote","id":8070924001,"u":"ploku_jrech10","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":20.598}
+{"t":"2026-11-29T20:22:53.545Z","type":"promote","id":2346361745,"u":"voidedravenn","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":14.591}
