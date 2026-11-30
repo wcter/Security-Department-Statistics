@@ -2089,3 +2089,6 @@
 {"t":"2026-11-29T20:22:53.545Z","type":"promote","id":927075105,"u":"Valklist","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":1.02}
 {"t":"2026-11-29T20:22:53.545Z","type":"promote","id":8070924001,"u":"ploku_jrech10","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":20.598}
 {"t":"2026-11-29T20:22:53.545Z","type":"promote","id":2346361745,"u":"voidedravenn","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":14.591}
+{"t":"2026-11-30T07:55:35.522Z","type":"promote","id":86217781,"u":"Turntapp","from":252,"to":253,"fromRoleId":30919760,"roleId":668323001,"fromName":"O5 Council","toName":"Overseer","heldDays":0.481}
+{"t":"2026-11-30T07:55:35.522Z","type":"promote","id":1209850335,"u":"WildZooAnimal","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":14.074}
+{"t":"2026-11-30T07:55:35.522Z","type":"leave","id":4248756442,"u":"Zfrod6","from":30,"fromRoleId":30919798,"fromName":"Security Agent"}
