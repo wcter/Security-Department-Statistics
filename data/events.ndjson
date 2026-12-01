@@ -2092,3 +2092,12 @@
 {"t":"2026-11-30T07:55:35.522Z","type":"promote","id":86217781,"u":"Turntapp","from":252,"to":253,"fromRoleId":30919760,"roleId":668323001,"fromName":"O5 Council","toName":"Overseer","heldDays":0.481}
 {"t":"2026-11-30T07:55:35.522Z","type":"promote","id":1209850335,"u":"WildZooAnimal","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":14.074}
 {"t":"2026-11-30T07:55:35.522Z","type":"leave","id":4248756442,"u":"Zfrod6","from":30,"fromRoleId":30919798,"fromName":"Security Agent"}
+{"t":"2026-12-01T01:47:34.656Z","type":"promote","id":3614371749,"u":"D4RKNE52","from":40,"to":50,"fromRoleId":135066020,"roleId":135248009,"fromName":"Security Guard","toName":"Security Sentry","heldDays":14.818}
+{"t":"2026-12-01T01:47:34.656Z","type":"promote","id":98252026,"u":"RiverSoleil","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":9.28}
+{"t":"2026-12-01T01:47:34.656Z","type":"join","id":7526254953,"u":"SentinelKart","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-01T01:47:34.656Z","type":"join","id":813260380,"u":"Unity10Jr","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-01T01:47:34.656Z","type":"join","id":1492863092,"u":"jovanlaikayyuen","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-01T01:47:34.656Z","type":"join","id":3014249048,"u":"NlghtRising","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-01T01:47:34.656Z","type":"join","id":16444065,"u":"woesorroww","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-01T01:47:34.656Z","type":"join","id":9622703807,"u":"YellowGreenTreble","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-01T01:47:34.656Z","type":"leave","id":1940020802,"u":"PENGUIN64021","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
