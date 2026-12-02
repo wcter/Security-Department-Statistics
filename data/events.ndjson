@@ -2101,3 +2101,26 @@
 {"t":"2026-12-01T01:47:34.656Z","type":"join","id":16444065,"u":"woesorroww","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-01T01:47:34.656Z","type":"join","id":9622703807,"u":"YellowGreenTreble","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-01T01:47:34.656Z","type":"leave","id":1940020802,"u":"PENGUIN64021","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
+{"t":"2026-12-02T02:02:13.801Z","type":"demote","id":234810404,"u":"Toximay","from":255,"to":1,"fromRoleId":30919759,"roleId":12884901889,"fromName":"The Administrator","toName":"Member","heldDays":2.236}
+{"t":"2026-12-02T02:02:13.801Z","type":"demote","id":96185281,"u":"Dr_Luxxe","from":252,"to":1,"fromRoleId":30919760,"roleId":12884901889,"fromName":"O5 Council","toName":"Member","heldDays":2.236}
+{"t":"2026-12-02T02:02:13.801Z","type":"demote","id":24529411,"u":"mario102030405","from":254,"to":1,"fromRoleId":523836081,"roleId":12884901889,"fromName":"Chairman of the Council","toName":"Member","heldDays":2.236}
+{"t":"2026-12-02T02:02:13.801Z","type":"demote","id":86217781,"u":"Turntapp","from":253,"to":1,"fromRoleId":668323001,"roleId":12884901889,"fromName":"Overseer","toName":"Member","heldDays":1.755}
+{"t":"2026-12-02T02:02:13.801Z","type":"demote","id":674166621,"u":"wcter","from":253,"to":1,"fromRoleId":668323001,"roleId":12884901889,"fromName":"Overseer","toName":"Member","heldDays":2.236}
+{"t":"2026-12-02T02:02:13.801Z","type":"rename","id":5074744995,"u":"roblox_user_5074744995","from":"bleedher"}
+{"t":"2026-12-02T02:02:13.801Z","type":"promote","id":2463177480,"u":"kayraelibol16","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":118.482}
+{"t":"2026-12-02T02:02:13.801Z","type":"demote","id":927075105,"u":"Valklist","from":252,"to":1,"fromRoleId":30919760,"roleId":12884901889,"fromName":"O5 Council","toName":"Member","heldDays":2.236}
+{"t":"2026-12-02T02:02:13.801Z","type":"promote","id":4447488280,"u":"CIA_Mole3658","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":72.887}
+{"t":"2026-12-02T02:02:13.801Z","type":"promote","id":1264648403,"u":"ChickenKing1702","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":16.827}
+{"t":"2026-12-02T02:02:13.801Z","type":"rename","id":1666246563,"u":"StupidlySynced","from":"RoachWithCold"}
+{"t":"2026-12-02T02:02:13.801Z","type":"promote","id":10736236684,"u":"BannerRoasted","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":20.064}
+{"t":"2026-12-02T02:02:13.801Z","type":"promote","id":104135478,"u":"LunnyOS","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":5.194}
+{"t":"2026-12-02T02:02:13.801Z","type":"promote","id":3014249048,"u":"NlghtRising","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":1.01}
+{"t":"2026-12-02T02:02:13.801Z","type":"join","id":300351182,"u":"TotallyNotWC4","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-02T02:02:13.801Z","type":"join","id":449294826,"u":"VAREIZO","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-02T02:02:13.801Z","type":"join","id":414008422,"u":"Sturdeman","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-02T02:02:13.801Z","type":"join","id":529838305,"u":"mesarchy","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-02T02:02:13.801Z","type":"join","id":4837929239,"u":"Frosty_TheSnowMan94","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-02T02:02:13.801Z","type":"join","id":4455494502,"u":"Joshua_26872","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-02T02:02:13.801Z","type":"join","id":1110034901,"u":"Happycookie_207","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-02T02:02:13.801Z","type":"join","id":2602407969,"u":"natashipro3","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-02T02:02:13.801Z","type":"rejoin","id":5424207465,"u":"mmelquiii","to":1,"roleId":70762197,"toName":"Security Intern"}
