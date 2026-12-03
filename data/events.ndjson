@@ -2124,3 +2124,23 @@
 {"t":"2026-12-02T02:02:13.801Z","type":"join","id":1110034901,"u":"Happycookie_207","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-02T02:02:13.801Z","type":"join","id":2602407969,"u":"natashipro3","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-02T02:02:13.801Z","type":"rejoin","id":5424207465,"u":"mmelquiii","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":234810404,"u":"Toximay","from":1,"to":255,"fromRoleId":12884901889,"roleId":30919759,"fromName":"Member","toName":"The Administrator","heldDays":1.205}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":96185281,"u":"Dr_Luxxe","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":1.205}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":24529411,"u":"mario102030405","from":1,"to":254,"fromRoleId":12884901889,"roleId":523836081,"fromName":"Member","toName":"Chairman of the Council","heldDays":1.205}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":86217781,"u":"Turntapp","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":1.205}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":674166621,"u":"wcter","from":1,"to":253,"fromRoleId":12884901889,"roleId":668323001,"fromName":"Member","toName":"Overseer","heldDays":1.205}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":3838976292,"u":"Alvarotv20","from":50,"to":60,"fromRoleId":135248009,"roleId":30919801,"fromName":"Security Sentry","toName":"Security Specialist","heldDays":76.588}
+{"t":"2026-12-03T06:57:24.142Z","type":"rename","id":1015147622,"u":"RedactedZeon","from":"SiRedacted"}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":8629857292,"u":"coldwiths","from":50,"to":60,"fromRoleId":135248009,"roleId":30919801,"fromName":"Security Sentry","toName":"Security Specialist","heldDays":40.106}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":927075105,"u":"Valklist","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":1.205}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":2893782340,"u":"Pollo_orp","from":50,"to":60,"fromRoleId":135248009,"roleId":30919801,"fromName":"Security Sentry","toName":"Security Specialist","heldDays":36.544}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":1121393997,"u":"Esix_x","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":4.975}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":16444065,"u":"woesorroww","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":2.215}
+{"t":"2026-12-03T06:57:24.142Z","type":"promote","id":300351182,"u":"TotallyNotWC4","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":1.205}
+{"t":"2026-12-03T06:57:24.142Z","type":"join","id":1765122233,"u":"surgicaldeath","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-03T06:57:24.142Z","type":"join","id":158743589,"u":"MorallyGreyEvelyn","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-03T06:57:24.142Z","type":"join","id":189766731,"u":"UnlockedDreams","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-03T06:57:24.142Z","type":"join","id":154155501,"u":"Rakkasan32","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-03T06:57:24.142Z","type":"join","id":1264153107,"u":"MaTiWaWrO","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-03T06:57:24.142Z","type":"join","id":1503270180,"u":"haakonhenrik","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-03T06:57:24.142Z","type":"leave","id":4902541074,"u":"Midnight44M","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
