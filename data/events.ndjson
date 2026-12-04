@@ -2144,3 +2144,13 @@
 {"t":"2026-12-03T06:57:24.142Z","type":"join","id":1264153107,"u":"MaTiWaWrO","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-03T06:57:24.142Z","type":"join","id":1503270180,"u":"haakonhenrik","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-03T06:57:24.142Z","type":"leave","id":4902541074,"u":"Midnight44M","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
+{"t":"2026-12-04T07:45:37.515Z","type":"promote","id":86217781,"u":"Turntapp","from":252,"to":253,"fromRoleId":30919760,"roleId":668323001,"fromName":"O5 Council","toName":"Overseer","heldDays":1.033}
+{"t":"2026-12-04T07:45:37.515Z","type":"promote","id":612166975,"u":"LucaBookaPartyPooka","from":50,"to":60,"fromRoleId":135248009,"roleId":30919801,"fromName":"Security Sentry","toName":"Security Specialist","heldDays":47.47}
+{"t":"2026-12-04T07:45:37.515Z","type":"promote","id":905241407,"u":"jurrasicworld19989","from":50,"to":60,"fromRoleId":135248009,"roleId":30919801,"fromName":"Security Sentry","toName":"Security Specialist","heldDays":53.797}
+{"t":"2026-12-04T07:45:37.515Z","type":"promote","id":2702133654,"u":"Mcslof200","from":50,"to":60,"fromRoleId":135248009,"roleId":30919801,"fromName":"Security Sentry","toName":"Security Specialist","heldDays":37.097}
+{"t":"2026-12-04T07:45:37.515Z","type":"promote","id":946738760,"u":"Willyrexelpro4","from":40,"to":50,"fromRoleId":135066020,"roleId":135248009,"fromName":"Security Guard","toName":"Security Sentry","heldDays":16.025}
+{"t":"2026-12-04T07:45:37.515Z","type":"promote","id":1959939210,"u":"swatboy9765","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":9.394}
+{"t":"2026-12-04T07:45:37.515Z","type":"leave","id":301940588,"u":"JamesNinja202","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
+{"t":"2026-12-04T07:45:37.515Z","type":"leave","id":1426798912,"u":"wasted_mercy","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-04T07:45:37.515Z","type":"leave","id":1924564989,"u":"meilodercoole","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-04T07:45:37.515Z","type":"leave","id":2627866744,"u":"ellomynameismrcoo","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
