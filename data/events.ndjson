@@ -2172,3 +2172,7 @@
 {"t":"2026-12-05T07:27:25.065Z","type":"promote","id":86217781,"u":"Turntapp","from":252,"to":253,"fromRoleId":30919760,"roleId":668323001,"fromName":"O5 Council","toName":"Overseer","heldDays":0.449}
 {"t":"2026-12-05T07:27:25.065Z","type":"rename","id":1666246563,"u":"jowvethegecko","from":"StupidlySynced"}
 {"t":"2026-12-05T07:27:25.065Z","type":"leave","id":10685880551,"u":"ChrisVuAyoubSinLeaf","from":50,"fromRoleId":135248009,"fromName":"Security Sentry"}
+{"t":"2026-12-05T20:18:49.409Z","type":"promote","id":3100184802,"u":"Fail_kyano","from":40,"to":50,"fromRoleId":135066020,"roleId":135248009,"fromName":"Security Guard","toName":"Security Sentry","heldDays":17.981}
+{"t":"2026-12-05T20:18:49.409Z","type":"promote","id":1264153107,"u":"MaTiWaWrO","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":2.557}
+{"t":"2026-12-05T20:18:49.409Z","type":"leave","id":2543942480,"u":"GDP12041","from":30,"fromRoleId":30919798,"fromName":"Security Agent"}
+{"t":"2026-12-05T20:18:49.409Z","type":"leave","id":5424207465,"u":"mmelquiii","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
