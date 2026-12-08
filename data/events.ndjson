@@ -2214,3 +2214,13 @@
 {"t":"2026-12-07T07:49:01.432Z","type":"promote","id":655470198,"u":"proROBROX","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":2.464}
 {"t":"2026-12-07T07:49:01.432Z","type":"promote","id":1110034901,"u":"Happycookie_207","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":5.241}
 {"t":"2026-12-07T07:49:01.432Z","type":"promote","id":503030719,"u":"PuggTheKing","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":0.478}
+{"t":"2026-12-08T01:48:58.343Z","type":"promote","id":96185281,"u":"Dr_Luxxe","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":0.75}
+{"t":"2026-12-08T01:48:58.343Z","type":"promote","id":24529411,"u":"mario102030405","from":1,"to":254,"fromRoleId":12884901889,"roleId":523836081,"fromName":"Member","toName":"Chairman of the Council","heldDays":0.75}
+{"t":"2026-12-08T01:48:58.343Z","type":"promote","id":86217781,"u":"Turntapp","from":1,"to":253,"fromRoleId":12884901889,"roleId":668323001,"fromName":"Member","toName":"Overseer","heldDays":0.75}
+{"t":"2026-12-08T01:48:58.343Z","type":"promote","id":674166621,"u":"wcter","from":1,"to":253,"fromRoleId":12884901889,"roleId":668323001,"fromName":"Member","toName":"Overseer","heldDays":0.75}
+{"t":"2026-12-08T01:48:58.343Z","type":"promote","id":927075105,"u":"Valklist","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":0.75}
+{"t":"2026-12-08T01:48:58.343Z","type":"rename","id":1666246563,"u":"RoachWithCold","from":"jowvethegecko"}
+{"t":"2026-12-08T01:48:58.343Z","type":"promote","id":698724731,"u":"SageOfEternality","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":11.184}
+{"t":"2026-12-08T01:48:58.343Z","type":"rejoin","id":3531577212,"u":"Moo_Official26","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-08T01:48:58.343Z","type":"demote","id":3531577212,"u":"Moo_Official26","from":60,"to":1,"fromRoleId":30919801,"roleId":70762197,"fromName":"Security Specialist","toName":"Security Intern","heldDays":0}
+{"t":"2026-12-08T01:48:58.343Z","type":"join","id":1372803527,"u":"LogicallReaper","to":1,"roleId":70762197,"toName":"Security Intern"}
