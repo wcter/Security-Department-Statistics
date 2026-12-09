@@ -2241,3 +2241,7 @@
 {"t":"2026-12-09T03:38:14.929Z","type":"promote","id":3533634035,"u":"bnehffe","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":4.29}
 {"t":"2026-12-09T03:38:14.929Z","type":"join","id":524133536,"u":"CpetSwisher","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-09T03:38:14.929Z","type":"join","id":2844689979,"u":"Miguel1100667","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-09T20:35:41.285Z","type":"promote","id":96185281,"u":"Dr_Luxxe","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":1.104}
+{"t":"2026-12-09T20:35:41.285Z","type":"promote","id":927075105,"u":"Valklist","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":1.104}
+{"t":"2026-12-09T20:35:41.285Z","type":"rename","id":2435087702,"u":"WaterBalancingDog","from":"IceWithCold"}
+{"t":"2026-12-09T20:35:41.285Z","type":"leave","id":725003078,"u":"OldFoxy12354","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
