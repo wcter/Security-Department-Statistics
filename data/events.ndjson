@@ -2255,3 +2255,12 @@
 {"t":"2026-12-10T14:16:02.556Z","type":"rename","id":1737432080,"u":"CookieBalancingDog","from":"ymncookie"}
 {"t":"2026-12-10T14:16:02.556Z","type":"promote","id":1529454028,"u":"ThaLolMan101","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":16.604}
 {"t":"2026-12-10T14:16:02.556Z","type":"promote","id":3640042403,"u":"helikoptermk","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":5.733}
+{"t":"2026-12-11T09:06:14.544Z","type":"rename","id":2604001206,"u":"Pa_zt","from":"sillyclumsykitty"}
+{"t":"2026-12-11T09:06:14.544Z","type":"promote","id":2801144685,"u":"TheGreenCherries","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":62.144}
+{"t":"2026-12-11T09:06:14.544Z","type":"promote","id":97088096,"u":"Hexarik","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":43.442}
+{"t":"2026-12-11T09:06:14.544Z","type":"promote","id":3238246309,"u":"proscp_account","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":42.148}
+{"t":"2026-12-11T09:06:14.544Z","type":"promote","id":813260380,"u":"Unity10Jr","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":10.305}
+{"t":"2026-12-11T09:06:14.544Z","type":"promote","id":971490830,"u":"Raven_220011","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":4.532}
+{"t":"2026-12-11T09:06:14.544Z","type":"join","id":2301571313,"u":"jaysteeler","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-11T09:06:14.544Z","type":"join","id":90011813,"u":"Xav1105","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-11T09:06:14.544Z","type":"join","id":5120090537,"u":"taenikiel1234","to":1,"roleId":70762197,"toName":"Security Intern"}
