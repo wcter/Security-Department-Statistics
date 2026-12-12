@@ -6,7 +6,7 @@
   "group": {
     "id": 4606666,
     "name": "[SCPF - Security Department]",
-    "memberCount": 1078,
+    "memberCount": 1079,
     "owner": {
       "hasVerifiedBadge": false,
       "userId": 234810404,
@@ -25,7 +25,7 @@
       "tier": 0,
       "base": false,
       "divider": false,
-      "apiCount": 377
+      "apiCount": 379
     },
     {
       "id": 12884901889,
@@ -43,7 +43,7 @@
       "tier": 2,
       "base": false,
       "divider": false,
-      "apiCount": 179
+      "apiCount": 178
     },
     {
       "id": 30919798,
@@ -52,7 +52,7 @@
       "tier": 3,
       "base": false,
       "divider": false,
-      "apiCount": 175
+      "apiCount": 174
     },
     {
       "id": 135066020,
@@ -61,7 +61,7 @@
       "tier": 4,
       "base": false,
       "divider": false,
-      "apiCount": 143
+      "apiCount": 142
     },
     {
       "id": 135248009,
@@ -70,7 +70,7 @@
       "tier": 5,
       "base": false,
       "divider": false,
-      "apiCount": 127
+      "apiCount": 129
     },
     {
       "id": 30919801,
@@ -172,14 +172,14 @@
       "apiCount": 1
     }
   ],
-  "generatedAt": 1796980025285,
+  "generatedAt": 1797054296590,
   "trackingSince": 1785940060717,
-  "trackedDays": 127.8,
-  "snapshotCount": 400,
-  "eventCount": 2266,
-  "trackedMembers": 1272,
-  "activeMembers": 1084,
-  "departedMembers": 188,
+  "trackedDays": 128.6,
+  "snapshotCount": 401,
+  "eventCount": 2273,
+  "trackedMembers": 1273,
+  "activeMembers": 1086,
+  "departedMembers": 187,
   "bootstrapped": 587,
   "shards": 16
 }

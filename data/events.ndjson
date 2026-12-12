@@ -2264,3 +2264,10 @@
 {"t":"2026-12-11T09:06:14.544Z","type":"join","id":2301571313,"u":"jaysteeler","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-11T09:06:14.544Z","type":"join","id":90011813,"u":"Xav1105","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-11T09:06:14.544Z","type":"join","id":5120090537,"u":"taenikiel1234","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-12T05:44:05.941Z","type":"rename","id":1170928336,"u":"sproutingsprig","from":"dummest_sprig"}
+{"t":"2026-12-12T05:44:05.941Z","type":"promote","id":424991534,"u":"NoRyeOrReason","from":40,"to":50,"fromRoleId":135066020,"roleId":135248009,"fromName":"Security Guard","toName":"Security Sentry","heldDays":21.948}
+{"t":"2026-12-12T05:44:05.941Z","type":"promote","id":4888818373,"u":"Meapmr_1","from":40,"to":50,"fromRoleId":135066020,"roleId":135248009,"fromName":"Security Guard","toName":"Security Sentry","heldDays":14.901}
+{"t":"2026-12-12T05:44:05.941Z","type":"promote","id":104135478,"u":"LunnyOS","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":10.154}
+{"t":"2026-12-12T05:44:05.941Z","type":"rejoin","id":1123750762,"u":"52uj29co42","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-12T05:44:05.941Z","type":"demote","id":1123750762,"u":"52uj29co42","from":50,"to":1,"fromRoleId":135248009,"roleId":70762197,"fromName":"Security Sentry","toName":"Security Intern","heldDays":0}
+{"t":"2026-12-12T05:44:05.941Z","type":"join","id":90941465,"u":"telmoluis900","to":1,"roleId":70762197,"toName":"Security Intern"}
