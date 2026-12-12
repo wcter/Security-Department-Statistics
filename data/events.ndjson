@@ -2271,3 +2271,13 @@
 {"t":"2026-12-12T05:44:05.941Z","type":"rejoin","id":1123750762,"u":"52uj29co42","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-12T05:44:05.941Z","type":"demote","id":1123750762,"u":"52uj29co42","from":50,"to":1,"fromRoleId":135248009,"roleId":70762197,"fromName":"Security Sentry","toName":"Security Intern","heldDays":0}
 {"t":"2026-12-12T05:44:05.941Z","type":"join","id":90941465,"u":"telmoluis900","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-12T21:57:34.994Z","type":"promote","id":234810404,"u":"Toximay","from":1,"to":255,"fromRoleId":12884901889,"roleId":30919759,"fromName":"Member","toName":"The Administrator","heldDays":2.321}
+{"t":"2026-12-12T21:57:34.994Z","type":"promote","id":96185281,"u":"Dr_Luxxe","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":2.321}
+{"t":"2026-12-12T21:57:34.994Z","type":"promote","id":24529411,"u":"mario102030405","from":1,"to":254,"fromRoleId":12884901889,"roleId":523836081,"fromName":"Member","toName":"Chairman of the Council","heldDays":2.321}
+{"t":"2026-12-12T21:57:34.994Z","type":"promote","id":86217781,"u":"Turntapp","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":2.321}
+{"t":"2026-12-12T21:57:34.994Z","type":"promote","id":674166621,"u":"wcter","from":1,"to":253,"fromRoleId":12884901889,"roleId":668323001,"fromName":"Member","toName":"Overseer","heldDays":2.321}
+{"t":"2026-12-12T21:57:34.994Z","type":"promote","id":927075105,"u":"Valklist","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":2.321}
+{"t":"2026-12-12T21:57:34.994Z","type":"leave","id":138176886,"u":"Xansane","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-12T21:57:34.994Z","type":"leave","id":196907736,"u":"MohaIsReal","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-12T21:57:34.994Z","type":"leave","id":931416946,"u":"JJPidge","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-12T21:57:34.994Z","type":"leave","id":11302662940,"u":"Jemaxyy0","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
