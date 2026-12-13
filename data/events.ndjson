@@ -2281,3 +2281,13 @@
 {"t":"2026-12-12T21:57:34.994Z","type":"leave","id":196907736,"u":"MohaIsReal","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
 {"t":"2026-12-12T21:57:34.994Z","type":"leave","id":931416946,"u":"JJPidge","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
 {"t":"2026-12-12T21:57:34.994Z","type":"leave","id":11302662940,"u":"Jemaxyy0","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-13T13:09:45.049Z","type":"promote","id":1299654619,"u":"Bensven101","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":84.351}
+{"t":"2026-12-13T13:09:45.049Z","type":"rename","id":1700765791,"u":"dairyenjoyer5","from":"radiationismanmade"}
+{"t":"2026-12-13T13:09:45.049Z","type":"promote","id":301375303,"u":"Kaninaa","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":28.29}
+{"t":"2026-12-13T13:09:45.049Z","type":"promote","id":4677949863,"u":"sweatyboy8888","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":23.697}
+{"t":"2026-12-13T13:09:45.049Z","type":"promote","id":161431551,"u":"TruckdriverBubba","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":20.738}
+{"t":"2026-12-13T13:09:45.049Z","type":"promote","id":1402305709,"u":"vincent06314k","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":8.687}
+{"t":"2026-12-13T13:09:45.049Z","type":"leave","id":962488756,"u":"Yourfellow_Canadian","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
+{"t":"2026-12-13T13:09:45.049Z","type":"leave","id":1796712924,"u":"koolooloo3635","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-13T13:09:45.049Z","type":"leave","id":3531577212,"u":"Moo_Official26","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-13T13:09:45.049Z","type":"leave","id":4413762724,"u":"karo28354","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
