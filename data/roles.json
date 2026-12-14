@@ -10,7 +10,7 @@
     "id": 12884901889,
     "name": "Member",
     "rank": 1,
-    "memberCount": 1077,
+    "memberCount": 1080,
     "isBase": true,
     "color": 0
   },
@@ -25,14 +25,14 @@
     "id": 30919761,
     "name": "Security Cadet",
     "rank": 20,
-    "memberCount": 177,
+    "memberCount": 176,
     "color": 0
   },
   {
     "id": 30919798,
     "name": "Security Agent",
     "rank": 30,
-    "memberCount": 171,
+    "memberCount": 174,
     "color": 0
   },
   {
@@ -46,7 +46,7 @@
     "id": 135248009,
     "name": "Security Sentry",
     "rank": 50,
-    "memberCount": 129,
+    "memberCount": 130,
     "color": 0
   },
   {

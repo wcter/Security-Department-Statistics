@@ -6,7 +6,7 @@
   "group": {
     "id": 4606666,
     "name": "[SCPF - Security Department]",
-    "memberCount": 1077,
+    "memberCount": 1080,
     "owner": {
       "hasVerifiedBadge": false,
       "userId": 234810404,
@@ -43,7 +43,7 @@
       "tier": 2,
       "base": false,
       "divider": false,
-      "apiCount": 177
+      "apiCount": 176
     },
     {
       "id": 30919798,
@@ -52,7 +52,7 @@
       "tier": 3,
       "base": false,
       "divider": false,
-      "apiCount": 171
+      "apiCount": 174
     },
     {
       "id": 135066020,
@@ -70,7 +70,7 @@
       "tier": 5,
       "base": false,
       "divider": false,
-      "apiCount": 129
+      "apiCount": 130
     },
     {
       "id": 30919801,
@@ -172,14 +172,14 @@
       "apiCount": 1
     }
   ],
-  "generatedAt": 1797167405371,
+  "generatedAt": 1797234062375,
   "trackingSince": 1785940060717,
-  "trackedDays": 129.9,
-  "snapshotCount": 403,
-  "eventCount": 2293,
-  "trackedMembers": 1273,
-  "activeMembers": 1078,
-  "departedMembers": 195,
+  "trackedDays": 130.7,
+  "snapshotCount": 404,
+  "eventCount": 2310,
+  "trackedMembers": 1277,
+  "activeMembers": 1083,
+  "departedMembers": 194,
   "bootstrapped": 587,
   "shards": 16
 }
