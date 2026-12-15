@@ -10,7 +10,7 @@
     "id": 12884901889,
     "name": "Member",
     "rank": 1,
-    "memberCount": 1080,
+    "memberCount": 1081,
     "isBase": true,
     "color": 0
   },
@@ -18,7 +18,7 @@
     "id": 70762197,
     "name": "Security Intern",
     "rank": 1,
-    "memberCount": 378,
+    "memberCount": 377,
     "color": 0
   },
   {
@@ -32,21 +32,21 @@
     "id": 30919798,
     "name": "Security Agent",
     "rank": 30,
-    "memberCount": 174,
+    "memberCount": 176,
     "color": 0
   },
   {
     "id": 135066020,
     "name": "Security Guard",
     "rank": 40,
-    "memberCount": 145,
+    "memberCount": 144,
     "color": 0
   },
   {
     "id": 135248009,
     "name": "Security Sentry",
     "rank": 50,
-    "memberCount": 130,
+    "memberCount": 131,
     "color": 0
   },
   {
