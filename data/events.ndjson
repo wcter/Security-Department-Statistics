@@ -2392,3 +2392,9 @@
 {"t":"2026-12-17T21:57:42.780Z","type":"join","id":1396027399,"u":"DIO123231","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-17T21:57:42.780Z","type":"join","id":1713569051,"u":"jailprisonandpolice","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-17T21:57:42.780Z","type":"join","id":125503446,"u":"littlegreyhowler","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-18T05:02:46.351Z","type":"promote","id":1121393997,"u":"Esix_x","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":9.457}
+{"t":"2026-12-18T05:02:46.351Z","type":"leave","id":1807184628,"u":"LowkeyFract","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
+{"t":"2026-12-18T05:02:46.351Z","type":"leave","id":2736641404,"u":"vluqqs","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-18T05:02:46.351Z","type":"leave","id":2850747209,"u":"commtingtrolling","from":30,"fromRoleId":30919798,"fromName":"Security Agent"}
+{"t":"2026-12-18T05:02:46.351Z","type":"leave","id":4677949863,"u":"sweatyboy8888","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
+{"t":"2026-12-18T05:02:46.351Z","type":"leave","id":8428206559,"u":"armoredghost1337","from":30,"fromRoleId":30919798,"fromName":"Security Agent"}
