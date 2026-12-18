@@ -172,14 +172,14 @@
       "apiCount": 1
     }
   ],
-  "generatedAt": 1797570181873,
+  "generatedAt": 1797597000876,
   "trackingSince": 1785940060717,
-  "trackedDays": 134.6,
-  "snapshotCount": 412,
-  "eventCount": 2400,
+  "trackedDays": 134.9,
+  "snapshotCount": 413,
+  "eventCount": 2404,
   "trackedMembers": 1295,
-  "activeMembers": 1092,
-  "departedMembers": 203,
+  "activeMembers": 1089,
+  "departedMembers": 206,
   "bootstrapped": 587,
   "shards": 16
 }
