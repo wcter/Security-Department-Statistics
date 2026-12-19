@@ -2402,3 +2402,9 @@
 {"t":"2026-12-18T12:29:26.109Z","type":"leave","id":3064514830,"u":"fantasticjoesa1125","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
 {"t":"2026-12-18T12:29:26.109Z","type":"leave","id":3413409535,"u":"BuildIntoCopy10","from":30,"fromRoleId":30919798,"fromName":"Security Agent"}
 {"t":"2026-12-18T12:29:26.109Z","type":"leave","id":4172425303,"u":"Bnath0821","from":30,"fromRoleId":30919798,"fromName":"Security Agent"}
+{"t":"2026-12-19T04:54:55.438Z","type":"demote","id":86217781,"u":"Turntapp","from":253,"to":252,"fromRoleId":668323001,"roleId":30919760,"fromName":"Overseer","toName":"O5 Council","heldDays":1.29}
+{"t":"2026-12-19T04:54:55.438Z","type":"join","id":1924490755,"u":"alessioaaaaaisndjbsh","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-19T04:54:55.438Z","type":"join","id":2944717969,"u":"BTTLego67","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-19T04:54:55.438Z","type":"join","id":2754070101,"u":"gra_sss","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-19T04:54:55.438Z","type":"join","id":1488988271,"u":"vibechecked_god","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-19T04:54:55.438Z","type":"leave","id":4054452756,"u":"Arctical_Snowfoxi","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
