@@ -2409,3 +2409,13 @@
 {"t":"2026-12-19T04:54:55.438Z","type":"join","id":1488988271,"u":"vibechecked_god","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-19T04:54:55.438Z","type":"leave","id":4054452756,"u":"Arctical_Snowfoxi","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
 {"t":"2026-12-19T16:54:36.418Z","type":"promote","id":86217781,"u":"Turntapp","from":252,"to":253,"fromRoleId":30919760,"roleId":668323001,"fromName":"O5 Council","toName":"Overseer","heldDays":0.5}
+{"t":"2026-12-19T21:09:11.728Z","type":"demote","id":96185281,"u":"Dr_Luxxe","from":252,"to":1,"fromRoleId":30919760,"roleId":12884901889,"fromName":"O5 Council","toName":"Member","heldDays":1.966}
+{"t":"2026-12-19T21:09:11.728Z","type":"demote","id":24529411,"u":"mario102030405","from":254,"to":1,"fromRoleId":523836081,"roleId":12884901889,"fromName":"Chairman of the Council","toName":"Member","heldDays":1.966}
+{"t":"2026-12-19T21:09:11.728Z","type":"demote","id":86217781,"u":"Turntapp","from":253,"to":1,"fromRoleId":668323001,"roleId":12884901889,"fromName":"Overseer","toName":"Member","heldDays":0.177}
+{"t":"2026-12-19T21:09:11.728Z","type":"demote","id":674166621,"u":"wcter","from":253,"to":1,"fromRoleId":668323001,"roleId":12884901889,"fromName":"Overseer","toName":"Member","heldDays":1.966}
+{"t":"2026-12-19T21:09:11.728Z","type":"demote","id":927075105,"u":"Valklist","from":252,"to":1,"fromRoleId":30919760,"roleId":12884901889,"fromName":"O5 Council","toName":"Member","heldDays":1.966}
+{"t":"2026-12-19T21:09:11.728Z","type":"lateral","id":1488988271,"u":"vibechecked_god","from":1,"to":1,"fromRoleId":70762197,"roleId":12884901889,"fromName":"Security Intern","toName":"Member","heldDays":0.677}
+{"t":"2026-12-19T21:09:11.728Z","type":"join","id":29280649,"u":"Sharkman404","to":1,"roleId":12884901889,"toName":"Member"}
+{"t":"2026-12-19T21:09:11.728Z","type":"join","id":4234254951,"u":"arcwarder_flame","to":1,"roleId":12884901889,"toName":"Member"}
+{"t":"2026-12-19T21:09:11.728Z","type":"join","id":1466395715,"u":"mqareq","to":1,"roleId":12884901889,"toName":"Member"}
+{"t":"2026-12-19T21:09:11.728Z","type":"join","id":2804894442,"u":"Jasowskixd55","to":1,"roleId":12884901889,"toName":"Member"}
