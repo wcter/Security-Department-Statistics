@@ -106,7 +106,7 @@
       "tier": 9,
       "base": false,
       "divider": false,
-      "apiCount": 5
+      "apiCount": 3
     },
     {
       "id": 808738107,
@@ -115,7 +115,7 @@
       "tier": 10,
       "base": false,
       "divider": false,
-      "apiCount": 0
+      "apiCount": 2
     },
     {
       "id": 30919837,
@@ -172,11 +172,11 @@
       "apiCount": 1
     }
   ],
-  "generatedAt": 1797767880866,
+  "generatedAt": 1797786663725,
   "trackingSince": 1785940060717,
-  "trackedDays": 136.9,
-  "snapshotCount": 420,
-  "eventCount": 2432,
+  "trackedDays": 137.1,
+  "snapshotCount": 421,
+  "eventCount": 2435,
   "trackedMembers": 1303,
   "activeMembers": 1095,
   "departedMembers": 208,

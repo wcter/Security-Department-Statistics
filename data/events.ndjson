@@ -2430,3 +2430,6 @@
 {"t":"2026-12-20T04:44:46.845Z","type":"lateral","id":1466395715,"u":"mqareq","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.316}
 {"t":"2026-12-20T04:44:46.845Z","type":"lateral","id":2804894442,"u":"Jasowskixd55","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.316}
 {"t":"2026-12-20T11:57:19.671Z","type":"leave","id":346216510,"u":"CrusherVZ","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
+{"t":"2026-12-20T17:10:41.528Z","type":"promote","id":86217781,"u":"Turntapp","from":252,"to":253,"fromRoleId":30919760,"roleId":668323001,"fromName":"O5 Council","toName":"Overseer","heldDays":0.518}
+{"t":"2026-12-20T17:10:41.528Z","type":"promote","id":2677272277,"u":"Maelstrom_Z","from":170,"to":175,"fromRoleId":30919821,"roleId":808738107,"fromName":"Security Lieutenant","toName":"Security Major","heldDays":134.419}
+{"t":"2026-12-20T17:10:41.528Z","type":"promote","id":3841834272,"u":"anyujkad","from":170,"to":175,"fromRoleId":30919821,"roleId":808738107,"fromName":"Security Lieutenant","toName":"Security Major","heldDays":120.643}
