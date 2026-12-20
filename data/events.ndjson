@@ -2419,3 +2419,13 @@
 {"t":"2026-12-19T21:09:11.728Z","type":"join","id":4234254951,"u":"arcwarder_flame","to":1,"roleId":12884901889,"toName":"Member"}
 {"t":"2026-12-19T21:09:11.728Z","type":"join","id":1466395715,"u":"mqareq","to":1,"roleId":12884901889,"toName":"Member"}
 {"t":"2026-12-19T21:09:11.728Z","type":"join","id":2804894442,"u":"Jasowskixd55","to":1,"roleId":12884901889,"toName":"Member"}
+{"t":"2026-12-20T04:44:46.845Z","type":"promote","id":96185281,"u":"Dr_Luxxe","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":0.316}
+{"t":"2026-12-20T04:44:46.845Z","type":"promote","id":24529411,"u":"mario102030405","from":1,"to":254,"fromRoleId":12884901889,"roleId":523836081,"fromName":"Member","toName":"Chairman of the Council","heldDays":0.316}
+{"t":"2026-12-20T04:44:46.845Z","type":"promote","id":86217781,"u":"Turntapp","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":0.316}
+{"t":"2026-12-20T04:44:46.845Z","type":"promote","id":674166621,"u":"wcter","from":1,"to":253,"fromRoleId":12884901889,"roleId":668323001,"fromName":"Member","toName":"Overseer","heldDays":0.316}
+{"t":"2026-12-20T04:44:46.845Z","type":"promote","id":927075105,"u":"Valklist","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":0.316}
+{"t":"2026-12-20T04:44:46.845Z","type":"lateral","id":1488988271,"u":"vibechecked_god","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.316}
+{"t":"2026-12-20T04:44:46.845Z","type":"lateral","id":29280649,"u":"Sharkman404","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.316}
+{"t":"2026-12-20T04:44:46.845Z","type":"lateral","id":4234254951,"u":"arcwarder_flame","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.316}
+{"t":"2026-12-20T04:44:46.845Z","type":"lateral","id":1466395715,"u":"mqareq","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.316}
+{"t":"2026-12-20T04:44:46.845Z","type":"lateral","id":2804894442,"u":"Jasowskixd55","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.316}
