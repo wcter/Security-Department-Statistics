@@ -2429,3 +2429,4 @@
 {"t":"2026-12-20T04:44:46.845Z","type":"lateral","id":4234254951,"u":"arcwarder_flame","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.316}
 {"t":"2026-12-20T04:44:46.845Z","type":"lateral","id":1466395715,"u":"mqareq","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.316}
 {"t":"2026-12-20T04:44:46.845Z","type":"lateral","id":2804894442,"u":"Jasowskixd55","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.316}
+{"t":"2026-12-20T11:57:19.671Z","type":"leave","id":346216510,"u":"CrusherVZ","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
