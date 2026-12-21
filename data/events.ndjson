@@ -2439,3 +2439,22 @@
 {"t":"2026-12-20T21:27:01.116Z","type":"demote","id":86217781,"u":"Turntapp","from":253,"to":1,"fromRoleId":668323001,"roleId":12884901889,"fromName":"Overseer","toName":"Member","heldDays":0.178}
 {"t":"2026-12-20T21:27:01.116Z","type":"demote","id":674166621,"u":"wcter","from":253,"to":1,"fromRoleId":668323001,"roleId":12884901889,"fromName":"Overseer","toName":"Member","heldDays":0.696}
 {"t":"2026-12-20T21:27:01.116Z","type":"demote","id":927075105,"u":"Valklist","from":252,"to":1,"fromRoleId":30919760,"roleId":12884901889,"fromName":"O5 Council","toName":"Member","heldDays":0.696}
+{"t":"2026-12-21T05:16:44.483Z","type":"promote","id":10594375372,"u":"pathOS_Admissions","from":1,"to":185,"fromRoleId":12884901889,"roleId":30919815,"fromName":"Member","toName":"--------------------","heldDays":0.326}
+{"t":"2026-12-21T05:16:44.483Z","type":"promote","id":96185281,"u":"Dr_Luxxe","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":0.326}
+{"t":"2026-12-21T05:16:44.483Z","type":"promote","id":24529411,"u":"mario102030405","from":1,"to":254,"fromRoleId":12884901889,"roleId":523836081,"fromName":"Member","toName":"Chairman of the Council","heldDays":0.326}
+{"t":"2026-12-21T05:16:44.483Z","type":"promote","id":86217781,"u":"Turntapp","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":0.326}
+{"t":"2026-12-21T05:16:44.483Z","type":"promote","id":674166621,"u":"wcter","from":1,"to":253,"fromRoleId":12884901889,"roleId":668323001,"fromName":"Member","toName":"Overseer","heldDays":0.326}
+{"t":"2026-12-21T05:16:44.483Z","type":"promote","id":927075105,"u":"Valklist","from":1,"to":252,"fromRoleId":12884901889,"roleId":30919760,"fromName":"Member","toName":"O5 Council","heldDays":0.326}
+{"t":"2026-12-21T05:16:44.483Z","type":"promote","id":4452344851,"u":"not_bodhilol","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":35.962}
+{"t":"2026-12-21T05:16:44.483Z","type":"promote","id":1713569051,"u":"jailprisonandpolice","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":3.305}
+{"t":"2026-12-21T05:16:44.483Z","type":"join","id":108321431,"u":"honzazezule12","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-21T05:16:44.483Z","type":"join","id":1956935179,"u":"kotixxxxxxxx","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-21T05:16:44.483Z","type":"join","id":1646299604,"u":"Dams_CEO","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-21T05:16:44.483Z","type":"rejoin","id":4172425303,"u":"Bnath0821","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-21T05:16:44.483Z","type":"demote","id":4172425303,"u":"Bnath0821","from":30,"to":1,"fromRoleId":30919798,"roleId":70762197,"fromName":"Security Agent","toName":"Security Intern","heldDays":0}
+{"t":"2026-12-21T05:16:44.483Z","type":"join","id":1801277358,"u":"Flynnbo2010","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-21T05:16:44.483Z","type":"join","id":1207521792,"u":"omwgxllir","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-21T05:16:44.483Z","type":"join","id":1243748173,"u":"klazorix","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-21T05:16:44.483Z","type":"join","id":88455753,"u":"themagicnerf","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-21T05:16:44.483Z","type":"rejoin","id":3413409535,"u":"BuildIntoCopy10","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-21T05:16:44.483Z","type":"demote","id":3413409535,"u":"BuildIntoCopy10","from":30,"to":1,"fromRoleId":30919798,"roleId":70762197,"fromName":"Security Agent","toName":"Security Intern","heldDays":0}
