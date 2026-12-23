@@ -2551,3 +2551,25 @@
 {"t":"2026-12-23T05:48:18.626Z","type":"lateral","id":4104892929,"u":"ComedyRuby","from":1,"to":1,"fromRoleId":70762197,"roleId":12884901889,"fromName":"Security Intern","toName":"Member","heldDays":0.286}
 {"t":"2026-12-23T05:48:18.626Z","type":"lateral","id":2597957896,"u":"Cashier_29","from":1,"to":1,"fromRoleId":70762197,"roleId":12884901889,"fromName":"Security Intern","toName":"Member","heldDays":0.286}
 {"t":"2026-12-23T05:48:18.626Z","type":"lateral","id":61660790,"u":"ralyks14","from":1,"to":1,"fromRoleId":70762197,"roleId":12884901889,"fromName":"Security Intern","toName":"Member","heldDays":0.286}
+{"t":"2026-12-23T13:33:51.723Z","type":"promote","id":10594375372,"u":"pathOS_Admissions","from":1,"to":185,"fromRoleId":12884901889,"roleId":30919815,"fromName":"Member","toName":"--------------------","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"promote","id":86217781,"u":"Turntapp","from":252,"to":253,"fromRoleId":30919760,"roleId":668323001,"fromName":"O5 Council","toName":"Overseer","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"rename","id":5074744995,"u":"caarvv","from":"roblox_user_5074744995"}
+{"t":"2026-12-23T13:33:51.723Z","type":"promote","id":503030719,"u":"PuggTheKing","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":9.246}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":11662210822,"u":"VincentHaverut","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":2026747733,"u":"LIONFOXX2","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":1270145129,"u":"Olkku4477","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":7681,"u":"Halo4asin","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":7312902152,"u":"AlongThePaths","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":445811386,"u":"Ospresso","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":2256095262,"u":"Avytar8675309","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":318969793,"u":"hackerplaoz","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":923246629,"u":"d_arkIess","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":1597562939,"u":"LOUIEisKitted","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":1586348053,"u":"doodi72","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":1196251626,"u":"jamescrunchy","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":1411004301,"u":"SCP_OOOOF","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":4104892929,"u":"ComedyRuby","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":2597957896,"u":"Cashier_29","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":61660790,"u":"ralyks14","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
+{"t":"2026-12-23T13:33:51.723Z","type":"leave","id":5120090537,"u":"taenikiel1234","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-23T13:33:51.723Z","type":"leave","id":8371522886,"u":"SofixUlv35787","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
