@@ -43,7 +43,7 @@
       "tier": 2,
       "base": false,
       "divider": false,
-      "apiCount": 193
+      "apiCount": 190
     },
     {
       "id": 30919798,
@@ -52,7 +52,7 @@
       "tier": 3,
       "base": false,
       "divider": false,
-      "apiCount": 166
+      "apiCount": 168
     },
     {
       "id": 135066020,
@@ -61,7 +61,7 @@
       "tier": 4,
       "base": false,
       "divider": false,
-      "apiCount": 149
+      "apiCount": 147
     },
     {
       "id": 135248009,
@@ -70,7 +70,7 @@
       "tier": 5,
       "base": false,
       "divider": false,
-      "apiCount": 130
+      "apiCount": 133
     },
     {
       "id": 30919801,
@@ -172,11 +172,11 @@
       "apiCount": 1
     }
   ],
-  "generatedAt": 1797980164378,
+  "generatedAt": 1798004943182,
   "trackingSince": 1785940060717,
-  "trackedDays": 139.4,
-  "snapshotCount": 427,
-  "eventCount": 2528,
+  "trackedDays": 139.6,
+  "snapshotCount": 428,
+  "eventCount": 2553,
   "trackedMembers": 1331,
   "activeMembers": 1124,
   "departedMembers": 207,
