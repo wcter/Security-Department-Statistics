@@ -2573,3 +2573,9 @@
 {"t":"2026-12-23T13:33:51.723Z","type":"lateral","id":61660790,"u":"ralyks14","from":1,"to":1,"fromRoleId":12884901889,"roleId":70762197,"fromName":"Member","toName":"Security Intern","heldDays":0.323}
 {"t":"2026-12-23T13:33:51.723Z","type":"leave","id":5120090537,"u":"taenikiel1234","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
 {"t":"2026-12-23T13:33:51.723Z","type":"leave","id":8371522886,"u":"SofixUlv35787","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-23T22:48:22.023Z","type":"demote","id":86217781,"u":"Turntapp","from":253,"to":252,"fromRoleId":668323001,"roleId":30919760,"fromName":"Overseer","toName":"O5 Council","heldDays":0.385}
+{"t":"2026-12-23T22:48:22.023Z","type":"rename","id":158638127,"u":"OopsieWoopsieKitty","from":"EmploiceMussWashHand"}
+{"t":"2026-12-23T22:48:22.023Z","type":"rename","id":518247036,"u":"4moia","from":"John_DClass"}
+{"t":"2026-12-23T22:48:22.023Z","type":"promote","id":11662210822,"u":"VincentHaverut","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":0.385}
+{"t":"2026-12-23T22:48:22.023Z","type":"promote","id":1597562939,"u":"LOUIEisKitted","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":0.385}
+{"t":"2026-12-23T22:48:22.023Z","type":"leave","id":16444065,"u":"woesorroww","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
