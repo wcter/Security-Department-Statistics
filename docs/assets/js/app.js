@@ -1,6 +1,6 @@
 import {
   DAY, HOUR, decodeMembers, describeMember, buildEvents, countChanges, headcountAt, rankSizesAt,
-  buildPeriod, buildBins, buildRankStats, buildRecruitStats, buildClimbers, buildMonths, startOfDay,
+  buildPeriod, buildBins, buildRankStats, buildRecruitStats, buildClimbers, buildMonths, buildCohorts, startOfDay,
 } from './model.js';
 import { lineChart, columnChart, clearCharts } from './charts.js';
 
@@ -139,7 +139,7 @@ function eventText(e) {
     case 'rejoin': return `came back as ${to}`;
     case 'leave': return `left, was <b>${esc(roleName(e.from))}</b>`;
     case 'rename': return `changed name from <b>${esc(e.oldName)}</b>`;
-    default: return `${e.type === 'promote' ? 'promoted' : 'demoted'} to ${to}
+    default: return `${e.type === 'promote' ? 'promoted' : 'demoted'} ${e.back ? 'back ' : ''}to ${to}
       <span class="dim">from ${esc(roleName(e.from))} after ${atLeast(e.after, e.afterIsMinimum)}</span>`;
   }
 }
@@ -427,7 +427,13 @@ PAGES.ranks = () => {
         and ${pct(recruits.waiting, recruits.total)}% were still waiting. This is the highest rank they have reached so far.</p>
       <ul class="bars roomy">${steps.map((s) => `<li><div><span>${s.i === steps[0].i ? 'Joined' : `${esc(roleName(s.i))} or higher`}</span>
         <span class="track"><i style="width:${(s.count / recruits.total) * 100}%"></i></span>
-        <b>${num(s.count)} <span class="dim">${pct(s.count, recruits.total) || '<1'}%</span></b></div></li>`).join('')}</ul></section>`,
+        <b>${num(s.count)} <span class="dim">${pct(s.count, recruits.total) || '<1'}%</span></b></div></li>`).join('')}</ul></section>
+    <section class="card months cohorts"><h2>Recruits by the month they joined</h2>
+      <p class="dim">Newer groups have had less time, so their share promoted and their typical wait will both still rise.</p><table>
+      <thead><tr><th scope="col">Joined in</th><th scope="col">Recruits</th><th scope="col">Still here</th><th scope="col">Promoted</th><th scope="col">Typical first wait</th><th scope="col">Highest rank</th></tr></thead>
+      <tbody>${buildCohorts(members).slice(0, 12).map((c) => `<tr><th scope="row">${monthName(c.from)}<i class="wide-only"> ${year(c.from)}</i></th>
+        <td class="n">${num(c.joined)}</td><td class="n">${pct(c.here, c.joined)}%</td><td class="n">${pct(c.promoted, c.joined)}%</td>
+        <td class="n">${c.wait == null ? '<span class="dim">Too few</span>' : duration(c.wait)}</td><td>${esc(roleName(c.best))}</td></tr>`).join('')}</tbody></table></section>`,
   };
 };
 

@@ -72,6 +72,15 @@ function lastRoleHeld(m) {
   return null;
 }
 
+/**
+ * Was the move at `i` a reinstatement: dropped two or more ranks, then put straight
+ * back to at least the old one? It says nothing about how long a promotion takes.
+ */
+export function isReinstated(history, i) {
+  const [a, b, c] = [history[i - 2]?.[1], history[i - 1]?.[1], history[i]?.[1]];
+  return a >= 0 && b >= 0 && a - b >= 2 && c >= a;
+}
+
 /** One entry per change, newest first. */
 export function buildEvents(members) {
   const events = [];
@@ -93,6 +102,7 @@ export function buildEvents(members) {
           from: before,
           to: role,
           after: t - since,
+          back: isReinstated(m.history, i),
           afterIsMinimum: i === 1 && m.preexisting,
         });
       }
@@ -151,18 +161,22 @@ export function rankSizesAt(members, roles, times) {
 /**
  * Who rose the most ranks since `from`, demotions subtracted. Someone who joined
  * during the period starts from the rank they joined at. Ties go to the quicker climb,
- * counted from the day they got the rank they started from.
+ * counted from the day they got the rank they started from. Getting an old rank back
+ * is not a climb.
  */
 export function buildClimbers(members, from) {
   const list = [];
   for (const m of members) {
     if (!m.present) continue;
     let start = null;
+    let peak = -1; // highest rank before the period, in this stay
     m.history.forEach(([t, role], i) => {
-      if (role === GONE) start = null; // left and came back: count from the return
-      else if (role >= 0 && (t < from || start === null)) start = { t, role, unseen: i === 0 && m.preexisting };
+      if (role === GONE) { start = null; peak = -1; } // left and came back: count from the return
+      if (t < from) peak = Math.max(peak, role);
+      if (role === GONE) return;
+      if (role >= 0 && (t < from || start === null)) start = { t, role, unseen: i === 0 && m.preexisting };
     });
-    if (m.role > start.role) {
+    if (m.role > Math.max(start.role, peak)) {
       list.push({
         member: m, from: start.role, to: m.role, ranks: m.role - start.role,
         took: m.roleSince - start.t, tookIsMinimum: start.unseen,
@@ -244,7 +258,7 @@ export function buildRankStats(members, roles, now, recentSince = now - 30 * DAY
       if (!next) s.still++;
       else if (next[1] === GONE) s.left++;
       else if (next[1] === HIDDEN) return;
-      else if (promoted) { s.up++; s.waits.push(next[0] - t); }
+      else if (promoted) { s.up++; if (!isReinstated(m.history, i + 1)) s.waits.push(next[0] - t); }
       else s.down++;
     });
   }
@@ -282,4 +296,28 @@ export function buildRecruitStats(members, roles, now, days = 30) {
   const reached = [];
   for (let i = roles.length - 1; i >= 0; i--) { sum += best[i]; reached[i] = sum; }
   return { ...n, days, reached };
+}
+
+/**
+ * How each month's recruits turned out, newest month first. "Promoted" means at least
+ * once; the typical wait is for their first promotion.
+ */
+export function buildCohorts(members) {
+  const months = new Map();
+  for (const m of members) {
+    const [t, first] = m.history[0];
+    if (m.preexisting || first < 0) continue;
+    const d = new Date(t * 1000);
+    const key = new Date(d.getFullYear(), d.getMonth(), 1).getTime() / 1000;
+    if (!months.has(key)) months.set(key, { from: key, joined: 0, here: 0, promoted: 0, waits: [], best: 0 });
+    const c = months.get(key);
+    c.joined++;
+    if (m.history[m.history.length - 1][1] !== GONE) c.here++;
+    const up = m.history.find(([, r]) => r > first);
+    if (up) { c.promoted++; c.waits.push(up[0] - t); }
+    c.best = Math.max(c.best, ...m.history.map(([, r]) => r));
+  }
+  return [...months.values()].sort((a, b) => b.from - a.from).map(({ waits, ...c }) => ({
+    ...c, wait: waits.length >= MIN_SAMPLE ? percentile(waits.sort((a, b) => a - b), 50) : null,
+  }));
 }

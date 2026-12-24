@@ -264,6 +264,7 @@ tr:hover .range { background: var(--line); }
   .event { gap: 10px; padding-inline: 8px; align-items: start; }
   .event:not(.climber) .avatar, .wide-only { display: none; }
   .months thead th { font-size: 12px; }
+  .cohorts :is(th, td):nth-child(6) { display: none; }
   .months :is(th, td) { padding-left: 4px; }
   .months tbody th span { display: block; }
   .phone-only { display: block; }
@@ -274,7 +275,7 @@ tr:hover .range { background: var(--line); }
   th, td { padding-inline: 10px; }
 }
 @media (max-width: 380px) {
-  .months :is(th, td):nth-child(5) { display: none; }
+  .months:not(.cohorts) :is(th, td):nth-child(5) { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .profile[open] { animation: slide .18s ease-out; }

@@ -98,8 +98,30 @@ test('climbers count net ranks gained within the period', () => {
     person(4, true, [[0, 0], [200, 4], [300, model.GONE]]), // left
     person(5, true, [[0, 3], [200, model.GONE], [300, 0], [400, 1]]), // came back lower
     person(6, true, [[0, 4], [200, 3]]), // demoted
+    person(7, true, [[0, 4], [50, 0], [200, 4]]), // got an old rank back
   ], 100);
   assert.deepEqual(climbers.map((c) => [c.member.id, c.from, c.to, c.ranks, c.took]), [[1, 2, 5, 3, 250], [5, 0, 1, 1, 100], [2, 0, 1, 1, 150]]);
+});
+
+test('getting an old rank back is told apart from an ordinary promotion', () => {
+  const m = { id: 1, username: 'u', displayName: '', preexisting: true, history: [[0, 4], [50, 0], [200, 4], [300, 5]], names: [] };
+  assert.deepEqual(model.buildEvents([m]).map((e) => [e.type, e.back]), [['promote', false], ['promote', true], ['demote', false]]);
+  const oneStep = { ...m, history: [[0, 4], [50, 3], [200, 4]] };
+  assert.equal(model.buildEvents([oneStep])[0].back, false);
+});
+
+test('recruits are grouped by the month they joined', () => {
+  const at = (month, day) => new Date(2027, month, day).getTime() / 1000;
+  const person = (history, preexisting = false) => ({ preexisting, history });
+  assert.deepEqual(model.buildCohorts([
+    person([[at(0, 5), 0], [at(1, 5), 2]]),
+    person([[at(0, 31), 0], [at(1, 5), model.GONE]]),
+    person([[at(1, 1), 1]]),
+    person([[at(0, 1), 3]], true),
+  ]).map(({ from, ...c }) => c), [
+    { joined: 1, here: 1, promoted: 0, best: 1, wait: null },
+    { joined: 2, here: 1, promoted: 1, best: 2, wait: null },
+  ]);
 });
 
 test('bars cover the period exactly, so they add up to the totals', () => {
