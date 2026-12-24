@@ -77,6 +77,7 @@ test('counts, headcount and rank stats agree with the timelines', () => {
   assert.deepEqual(model.countChanges(events, T0), { joined: 2, left: 1, promoted: 1, demoted: 0 });
   assert.deepEqual(model.headcountAt(people, [T0, T0 + 3 * 86400, now]), [1, 3, 2]);
   assert.deepEqual(model.buildRankStats(people, status.roles, now).map((s) => s.people), [0, 1, 1, 0]);
+  assert.deepEqual(model.rankSizesAt(people, status.roles, [T0, T0 + 3 * 86400, now]), [[0, 2, 0], [0, 0, 1], [1, 1, 1], [0, 0, 0]]);
   const recruits = model.buildRecruitStats(people, status.roles, now);
   assert.deepEqual([recruits.total, recruits.promoted, recruits.left, recruits.waiting], [2, 1, 1, 0]);
   assert.deepEqual(recruits.reached, [2, 1, 0, 0]);

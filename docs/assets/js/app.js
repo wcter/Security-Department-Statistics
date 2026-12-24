@@ -1,5 +1,5 @@
 import {
-  DAY, HOUR, decodeMembers, describeMember, buildEvents, countChanges, headcountAt,
+  DAY, HOUR, decodeMembers, describeMember, buildEvents, countChanges, headcountAt, rankSizesAt,
   buildPeriod, buildBins, buildRankStats, buildRecruitStats, startOfDay,
 } from './model.js';
 import { lineChart, columnChart, clearCharts } from './charts.js';
@@ -38,7 +38,7 @@ function ago(t) {
 
 /* ------------------------------------------------------------------- data */
 
-const db = { status: null, members: [], byId: new Map(), events: [], now: 0, lastVisit: null };
+const db = { avatars: {}, status: null, members: [], byId: new Map(), events: [], now: 0, lastVisit: null };
 const roleName = (i) => db.status.roles[i]?.name ?? 'Unknown';
 
 async function getJSON(file) {
@@ -55,6 +55,16 @@ async function load() {
   db.members = people.map((m) => describeMember(m, db.now));
   db.byId = new Map(db.members.map((m) => [m.id, m]));
   db.events = buildEvents(people);
+}
+
+/** Pictures come after the page itself; until then, and if this fails, initials show. */
+async function loadAvatars() {
+  try {
+    db.avatars = await getJSON('avatars.json');
+    document.querySelectorAll('.avatar[data-id]').forEach((n) => {
+      if (!n.querySelector('img')) n.insertAdjacentHTML('beforeend', picture(n.dataset.id));
+    });
+  } catch { /* initials it is */ }
 }
 
 /* ------------------------------------------------- address bar = the state */
@@ -90,8 +100,18 @@ const KINDS = {
   rename: { icon: 'Aa', cls: 'renamed', label: 'Renamed' },
 };
 
-const avatar = (m, big) => `<span class="avatar${big ? ' big' : ''}" aria-hidden="true">${esc(m.username[0].toUpperCase())}`
-  + `<img src="https://www.roblox.com/headshot-thumbnail/image?userId=${m.id}&width=${big ? 150 : 48}&height=${big ? 150 : 48}&format=png" alt="" loading="lazy"></span>`;
+const picture = (id) => (db.avatars[id]
+  ? `<img src="https://tr.rbxcdn.com/30DAY-AvatarHeadshot-${db.avatars[id]}-Png/100/100/AvatarHeadshot/Webp/noFilter" alt="" loading="lazy">` : '');
+const avatar = (m, big) => `<span class="avatar${big ? ' big' : ''}" data-id="${m.id}" aria-hidden="true">${esc(m.username[0].toUpperCase())}${picture(m.id)}</span>`;
+
+const signed = (n) => (n ? `${n > 0 ? '+' : '−'}${num(Math.abs(n))}` : '');
+/** A tiny line without axes, scaled to its own range. */
+function sparkline(values) {
+  const lo = Math.min(...values);
+  const span = Math.max(...values) - lo || 1;
+  const at = values.map((v, i) => `${((i / (values.length - 1)) * 88 + 1).toFixed(1)},${(23 - ((v - lo) / span) * 20).toFixed(1)}`);
+  return `<svg class="spark" viewBox="0 0 90 26" width="90" height="26" aria-hidden="true"><polyline points="${at.join(' ')}"/></svg>`;
+}
 
 /** Same heading, same filter order, on every page: search, rank, type, period. */
 function pageHead(title, summary, controls = []) {
@@ -136,6 +156,13 @@ function changeSummary(n) {
   return parts.join(', ') || 'no changes';
 }
 
+const daySummary = (events) => {
+  const text = changeSummary(countChanges(events, 0));
+  const renames = events.filter((e) => e.type === 'rename').length;
+  if (!renames) return text;
+  return `${text === 'no changes' ? '' : `${text}, `}${plural(renames, 'new name')}`;
+};
+
 /* --------------------------------------------------------------- overview */
 
 PAGES.overview = () => {
@@ -172,6 +199,7 @@ PAGES.overview = () => {
 
   const ranks = buildRankStats(members, status.roles, now, period.from);
   const biggest = Math.max(...ranks.map((r) => r.people));
+  const sizesBefore = rankSizesAt(members, status.roles, [started ? status.trackingSince : period.from - 1]);
   const sinceVisit = db.lastVisit && countChanges(events, db.lastVisit);
   const news = sinceVisit && Object.values(sinceVisit).some(Boolean);
 
@@ -190,9 +218,10 @@ PAGES.overview = () => {
     </div>
     <div class="grid">
       <section class="card wide"><h2>Members over time</h2><div class="chart" id="c-heads"></div></section>
-      <section class="card"><h2>Members in each rank</h2>
+      <section class="card"><div class="card-head"><h2>Members in each rank</h2><span class="dim">${started ? `change ${span}` : `${days()}-day change`}</span></div>
         <ul class="bars">${ranks.slice().reverse().map((r) => `<li><a href="${hashFor('members', { rank: r.index })}">
-          <span>${esc(r.role.name)}</span><span class="track">${r.people ? `<i style="width:${(r.people / biggest) * 100}%"></i>` : ''}</span><b>${num(r.people)}</b></a></li>`).join('')}</ul></section>
+          <span>${esc(r.role.name)}</span><span class="track">${r.people ? `<i style="width:${(r.people / biggest) * 100}%"></i>` : ''}</span><b>${num(r.people)}</b>
+          <small title="Change ${span}">${signed(r.people - sizesBefore[r.index][0])}</small></a></li>`).join('')}</ul></section>
       <section class="card half"><h2>Joined and left each ${each}</h2>
         <p class="legend"><span><i class="key joined"></i>Joined</span><span><i class="key left"></i>Left</span></p>
         <div class="chart" id="c-flow"></div></section>
@@ -233,6 +262,12 @@ PAGES.activity = () => {
     && (rank === '' || e.from === Number(rank) || e.to === Number(rank))
     && matches(e.member, query()));
 
+  const perDay = new Map();
+  for (const e of list) {
+    const day = startOfDay(e.t);
+    if (!perDay.has(day)) perDay.set(day, []);
+    perDay.get(day).push(e);
+  }
   const groups = new Map();
   for (const e of list.slice(0, shown)) {
     const day = startOfDay(e.t);
@@ -250,7 +285,7 @@ PAGES.activity = () => {
       periodPicker(),
     ])}
     <div id="results">${[...groups].map(([day, items]) => `<section class="card day">
-      <h2>${weekday(day)}</h2><ul class="events">${items.map((e) => eventRow(e)).join('')}</ul></section>`).join('')
+      <div class="card-head"><h2>${weekday(day)}</h2><span class="dim">${daySummary(perDay.get(day))}</span></div><ul class="events">${items.map((e) => eventRow(e)).join('')}</ul></section>`).join('')
       || empty('No changes match these filters.')}
     ${more(list.length)}</div>`,
   };
@@ -293,7 +328,8 @@ PAGES.members = () => {
       }).join('')}</tr></thead>
       <tbody>${list.slice(0, shown).map((m) => `<tr data-href="${here({ who: m.id })}">
         <td><a class="person" href="${here({ who: m.id })}">${avatar(m)}<span><strong>${esc(m.username)}</strong>
-          ${m.displayName !== m.username ? `<span class="dim">${esc(m.displayName)}</span>` : ''}</span></a></td>
+          ${m.displayName !== m.username ? `<span class="dim wide-only">${esc(m.displayName)}</span>` : ''}
+          <span class="dim phone-only">${esc(roleName(m.role))}</span></span></a></td>
         <td>${esc(roleName(m.role))}</td>
         <td class="n">${atLeast(m.timeInRole, m.roleSinceIsMinimum)}</td>
         <td class="n">${joinedText(m)}</td>
@@ -310,6 +346,10 @@ const ENOUGH_PEOPLE = 10;
 PAGES.ranks = () => {
   const { now, status, members } = db;
   const ranks = buildRankStats(members, status.roles, now, buildPeriod(30, now, status.trackingSince).from);
+  const month = buildPeriod(30, now, status.trackingSince).from - 1;
+  const times = Array.from({ length: 45 }, (_, i) => status.trackingSince + ((now - status.trackingSince) * i) / 44);
+  const sizes = rankSizesAt(members, status.roles, times);
+  const monthAgo = rankSizesAt(members, status.roles, [month]);
   const longest = Math.max(1, ...ranks.map((r) => r.slowWait || 0));
   const recruits = buildRecruitStats(members, status.roles, now);
   const steps = recruits.reached.map((count, i) => ({ count, i })).filter((s) => s.count && status.roles[s.i].name !== 'No rank');
@@ -329,14 +369,15 @@ PAGES.ranks = () => {
 
   return {
     html: `
-    ${pageHead('Ranks', 'How long each rank takes, and what happens to the people in it.')}
+    ${pageHead('Ranks', 'How big each rank is, how long it takes, and what happens to the people in it.')}
     <div class="card table ranks"><table>
-      <thead><tr><th scope="col">Rank</th><th scope="col">Members</th><th scope="col">Promoted out, last 30 days</th>
+      <thead><tr><th scope="col">Rank</th><th scope="col">Members <span title="Change in the last 30 days">(30-day change)</span></th><th scope="col">Size since ${shortDate(status.trackingSince)}</th><th scope="col">Promoted, 30 days</th>
         <th scope="col">Typical wait for promotion</th><th scope="col">What became of people who got here</th></tr></thead>
       <tbody>${ranks.slice().reverse().map((r) => `<tr data-href="${hashFor('members', { rank: r.index })}">
         <td><a href="${hashFor('members', { rank: r.index })}"><strong>${esc(r.role.name)}</strong></a></td>
-        <td class="n" data-label="Members">${num(r.people)}</td>
-        <td class="n" data-label="Promoted out">${num(r.promotedRecently)}</td>
+        <td class="n" data-label="Members"><span class="count">${num(r.people)}</span> <span class="dim">${signed(r.people - monthAgo[r.index][0])}</span></td>
+        <td data-label="Since ${shortDate(status.trackingSince)}">${sparkline(sizes[r.index])}</td>
+        <td class="n" data-label="Promoted (30d)">${num(r.promotedRecently)}</td>
         <td data-label="Typical wait"${r.typicalWait == null ? ' class="few"' : ''}>${wait(r)}</td>
         <td data-label="Outcome"${r.seen < ENOUGH_PEOPLE ? ' class="few"' : ''}>${outcome(r)}</td></tr>`).join('')}</tbody></table>
       <p class="legend foot-legend"><span><i class="key promoted"></i>Promoted</span><span><i class="key demoted"></i>Demoted</span>
@@ -515,6 +556,7 @@ try {
     Times are when the tracker noticed a change.</p>`;
   navigate();
   showFreshness();
+  loadAvatars();
   setInterval(refresh, 60_000);
   document.addEventListener('visibilitychange', refresh);
 } catch (err) {

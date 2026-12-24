@@ -17,7 +17,8 @@ const ROLES = [
 ];
 const INTERN = 101, CADET = 120, GUARD = 140, COUNCIL = 252, OVERSEER = 253, MEMBER = 100;
 
-const api = { roster: {}, limited: new Set(), limitOnce: 0 };
+const hashOf = (id) => String(id).padStart(32, 'A');
+const api = { pictures: false, asked: 0, roster: {}, limited: new Set(), limitOnce: 0 };
 const user = (id) => ({ userId: id, username: `user${id}`, displayName: `User ${id}` });
 
 let server; let dir; let collect;
@@ -28,6 +29,12 @@ before(async () => {
   server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
     const send = (body, status = 200) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
+    if (url.pathname.endsWith('/avatar-headshot')) {
+      api.asked++;
+      return send(api.pictures ? { data: url.searchParams.get('userIds').split(',').map((id) => ({
+        targetId: Number(id), state: 'Completed', imageUrl: `https://tr.rbxcdn.com/30DAY-AvatarHeadshot-${hashOf(id)}-Png/100/100/AvatarHeadshot/Webp/noFilter`,
+      })) } : {}, api.pictures ? 200 : 500);
+    }
     const everyone = [...new Set(Object.values(api.roster).flat())].sort((a, b) => a - b);
     if (api.limitOnce > 0) { api.limitOnce--; return send({}, 429); }
     if (url.pathname.endsWith('/roles')) {
@@ -51,7 +58,7 @@ before(async () => {
 after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 beforeEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
-  Object.assign(api, { roster: { [INTERN]: [1, 2, 3], [CADET]: [4], [OVERSEER]: [9] }, limited: new Set(), limitOnce: 0 });
+  Object.assign(api, { roster: { [INTERN]: [1, 2, 3], [CADET]: [4], [OVERSEER]: [9] }, limited: new Set(), limitOnce: 0, pictures: false, asked: 0 });
 });
 
 const cfg = {
@@ -126,6 +133,23 @@ test('quiet checks write nothing until the hourly heartbeat', async () => {
   assert.equal(stamp(), first);
   assert.equal((await run(30)).publish, true);
   assert.notEqual(stamp(), first);
+});
+
+test('pictures are looked up for newcomers, refreshed every few days, and never break a check', async () => {
+  assert.equal((await run()).complete, true); // the picture service is down
+  api.pictures = true;
+  await run();
+  const pictures = () => JSON.parse(fs.readFileSync(path.join(dir, 'avatars.json'), 'utf8')).hashes;
+  assert.equal(pictures()[9], hashOf(9));
+  api.asked = 0;
+  await run();
+  assert.equal(api.asked, 0);
+  api.roster[INTERN].push(77);
+  await run();
+  assert.equal(pictures()[77], hashOf(77));
+  assert.equal(api.asked, 1);
+  await run(4 * 24 * 60);
+  assert.equal(api.asked, 2);
 });
 
 test('an empty roster is refused', async () => {

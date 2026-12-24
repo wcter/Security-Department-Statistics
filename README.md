@@ -30,10 +30,11 @@ Security Intern through Chief of Security, plus wcter. This is set in `config.js
 
 ## Where the data comes from
 
-Roblox shows who holds which rank right now, and no history. So a collector reads the roster regularly, compares it with last time, and logs the differences. Three things follow from that:
+Roblox shows who holds which rank right now, and no history. So a collector reads the roster regularly, compares it with last time, and logs the differences. A few things follow from that:
 
 - Times are when a change was **noticed**, which can be a while after it happened.
 - For anyone already in the group when tracking began on 5 August 2026, the site says "before" or "140+ days", because the real start is unknown.
+- Profile pictures are looked up again every three days, so a new outfit can take a while to show.
 - Someone promoted twice between two checks shows up as one promotion.
 
 ### How often it checks

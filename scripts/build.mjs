@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Turn data/ into the two files the site loads:
+ * Turn data/ into the files the site loads:
  *
  *   docs/stats/status.json   when the group was last checked, and the list of ranks
  *   docs/stats/members.json  one cleaned timeline per person, one person per line
+ *   docs/stats/avatars.json  picture ids, loaded after the page is up
  *
  * members.json holds only facts with timestamps, no "days so far" values, so it
  * changes when somebody actually moves and stays byte-identical when nobody does.
@@ -89,6 +90,10 @@ async function main() {
     path.join(out, 'members.json'),
     `{"members":[\n${payloads.members.map((r) => JSON.stringify(r)).join(',\n')}\n]}\n`
   );
+
+  const { hashes = {} } = readJSON(path.join(DATA, 'avatars.json'), {});
+  const pictures = payloads.members.filter(([id]) => hashes[id]).map(([id]) => `"${id}":"${hashes[id]}"`);
+  writeTextIfChanged(path.join(out, 'avatars.json'), `{\n${pictures.join(',\n')}\n}\n`);
 
   // The previous version of the site read docs/data/, which nothing uses any more.
   fs.rmSync(path.join(DOCS, 'data'), { recursive: true, force: true });

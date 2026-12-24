@@ -6,6 +6,7 @@
  *   data/events.ndjson     append-only log of joins, moves, departures and renames
  *   data/snapshots.ndjson  headcount per role, added when something changes
  *   data/status.json       when the group was last checked
+ *   data/avatars.json      where to find each person's picture
  *
  * When nothing changed, no file is touched, so frequent checks do not mean a commit
  * every time. status.json is refreshed about once an hour regardless, so the site can
@@ -15,6 +16,7 @@
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { RobloxClient } from './lib/roblox.mjs';
+import { updateAvatars } from './lib/avatars.mjs';
 import {
   readJSON, writeJSON, loadNDJSON, writeNDJSON, appendNDJSON, ensureDir, Logger,
 } from './lib/store.mjs';
@@ -28,6 +30,7 @@ const F = {
   roles: path.join(DATA, 'roles.json'),
   group: path.join(DATA, 'group.json'),
   status: path.join(DATA, 'status.json'),
+  avatars: path.join(DATA, 'avatars.json'),
   log: path.join(DATA, 'collect.log'),
 };
 
@@ -199,7 +202,8 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
   const heartbeatDue = !lastStatus
     || now - Date.parse(lastStatus.checkedAt) >= (cfg.tracking?.heartbeatMinutes ?? 55) * 60000
     || lastStatus.complete !== complete;
-  const publish = changed || heartbeatDue;
+  const newPictures = await updateAvatars(F.avatars, [...current.keys()].sort((a, b) => a - b), now, cfg.collection, log);
+  const publish = changed || heartbeatDue || newPictures;
   if (publish) {
     writeJSON(F.status, { checkedAt: nowISO, complete, source: process.env.RGS_SOURCE || 'local' }, { pretty: true });
     writeJSON(F.roles, roles, { pretty: true });

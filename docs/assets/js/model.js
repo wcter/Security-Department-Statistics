@@ -135,6 +135,19 @@ export function headcountAt(members, times) {
   });
 }
 
+/** People in each role at each of the given times: result[role][time]. */
+export function rankSizesAt(members, roles, times) {
+  const sizes = roles.map(() => new Array(times.length).fill(0));
+  for (const m of members) {
+    let at = -1;
+    times.forEach((t, i) => {
+      while (at + 1 < m.history.length && m.history[at + 1][0] <= t) at++;
+      if (at >= 0 && m.history[at][1] >= 0) sizes[m.history[at][1]][i]++;
+    });
+  }
+  return sizes;
+}
+
 /** Midnight, viewer's time, `daysAgo` days before the day containing `t`. */
 export function startOfDay(t, daysAgo = 0) {
   const d = new Date(t * 1000);
