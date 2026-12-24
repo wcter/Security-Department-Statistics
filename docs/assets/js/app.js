@@ -174,6 +174,23 @@ const daySummary = (events) => {
   return `${text === 'no changes' ? '' : `${text}, `}${plural(renames, 'new name')}`;
 };
 
+/** The overview as plain text, laid out for a Discord message. */
+function summaryText({ span, people, growth, n, climbers, from }) {
+  const plain = (name) => name.replace(/[_*~`|\\]/g, '\\$&'); // Discord reads these as formatting
+  const to = new Map();
+  for (const e of db.events) if (e.type === 'promote' && e.t >= from) to.set(e.to, (to.get(e.to) || 0) + 1);
+  const link = location.href.split('#')[0] + (days() === 30 ? '' : hashFor('overview', { days: param('days') }));
+  return [
+    `**${db.status.title}, ${span}**`,
+    `Members: ${num(people)}${growth ? ` (${signed(growth)})` : ''}`,
+    `Joined: ${num(n.joined)}`, `Left: ${num(n.left)}`, `Promoted: ${num(n.promoted)}`, `Demoted: ${num(n.demoted)}`,
+    to.size ? `Promoted to: ${[...to].sort((a, b) => b[0] - a[0]).map(([role, count]) => `${roleName(role)} ${num(count)}`).join(', ')}` : '',
+    climbers.length ? `Biggest climbers: ${climbers.map((c) => `${plain(c.member.username)} (+${c.ranks}, now ${roleName(c.to)})`).join(', ')}` : '',
+    link,
+  ].filter(Boolean).join('\n');
+}
+let summary = '';
+
 /* --------------------------------------------------------------- overview */
 
 PAGES.overview = () => {
@@ -223,11 +240,12 @@ PAGES.overview = () => {
     return hashFor('activity', { on: isoDay(m.from), for: Math.round((startOfDay(end) - startOfDay(m.from)) / DAY) + 1 });
   };
   const sinceVisit = db.lastVisit && countChanges(events, db.lastVisit);
+  summary = summaryText({ span: span.replace('in the ', ''), people, growth, n, climbers, from: period.from });
   const news = sinceVisit && Object.values(sinceVisit).some(Boolean);
 
   return {
     html: `
-    ${pageHead('Overview', `What changed ${span}.`, [periodPicker()])}
+    ${pageHead('Overview', `What changed ${span}.`, ['<button class="field" type="button" id="copy">Copy summary</button>', periodPicker()])}
     ${news ? `<a class="since" href="${hashFor('activity', { since: Math.floor(db.lastVisit) })}">
       <b>Since your last visit ${ago(db.lastVisit)}:</b> ${changeSummary(sinceVisit)} <span class="go">See them</span></a>` : ''}
     <div class="tiles">
@@ -569,6 +587,14 @@ document.addEventListener('click', (e) => {
     scrollTo(0, y);
     return;
   }
+  if (e.target.id === 'copy') {
+    const button = e.target;
+    navigator.clipboard.writeText(summary).then(() => {
+      button.textContent = 'Copied';
+      setTimeout(() => { button.textContent = 'Copy summary'; }, 2000);
+    }, () => prompt('Copy this summary:', summary));
+    return;
+  }
   if (e.target.id === 'download') { downloadList(listed); return; }
   const row = e.target.closest('tr[data-href]');
   if (row && !e.target.closest('a')) location.hash = row.dataset.href;
@@ -621,7 +647,8 @@ try {
   rememberVisit();
   await load();
   $('#title').textContent = db.status.title;
-  $('#foot').innerHTML = `<p>${esc(db.status.scope)}</p>
+  $('#foot').innerHTML = `<p>${esc(db.status.scope)}
+    ${db.status.hiddenPeople ? `${plural(db.status.hiddenPeople, 'account is', 'accounts are')} left out in total, so Roblox shows a slightly higher number.` : ''}</p>
     <p>Tracking began ${fullDate(db.status.trackingSince)}. Roblox doesn’t share older history, so for anyone already here then, “before” and “+” mean the real figure is higher.
     Times are when the tracker noticed a change, shown in your own time zone.</p>`;
   navigate();

@@ -5,7 +5,7 @@ A website showing who joined, left and got promoted in the
 
 | Page | What it answers |
 |---|---|
-| **Overview** | Is the department growing, who climbed the most, and how did each month go? |
+| **Overview** | Is the department growing, who climbed the most, and how did each month go? **Copy summary** gives you a message ready for Discord |
 | **Activity** | Every join, departure, promotion, demotion and name change, by day |
 | **Members** | Who is in the department, at what rank, and for how long? Searching also finds people who left, and the list downloads as a spreadsheet file |
 | **Ranks** | How long does each rank take, what happens to the people in it, and how did each month's recruits turn out? |

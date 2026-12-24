@@ -64,6 +64,7 @@ main { padding-block: 28px 40px; display: grid; gap: var(--gap); min-height: 70v
 }
 .field { padding: 0 10px; max-width: 100%; }
 .field:hover { border-color: #45484d; }
+button.field { min-width: 124px; cursor: pointer; }
 .search { width: 200px; }
 .search::placeholder { color: var(--dim); opacity: 1; }
 .period { display: flex; padding: 3px; gap: 2px; }
@@ -254,6 +255,8 @@ tr:hover .range { background: var(--line); }
   .controls, .head > div { width: 100%; }
   .controls .field { flex: 1 1 140px; }
   .controls .search { flex-basis: 100%; }
+  .head { position: relative; }
+  #copy { position: absolute; top: 0; right: 0; }
   .period { width: 100%; }
   .period a { flex: 1; justify-content: center; padding: 0 4px; }
   .tiles { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -276,6 +279,8 @@ tr:hover .range { background: var(--line); }
   th, td { padding-inline: 10px; }
 }
 @media (max-width: 380px) {
+  .nav { margin-inline: -8px; }
+  .nav a { padding: 0 8px; }
   .months:not(.cohorts) :is(th, td):nth-child(5) { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
