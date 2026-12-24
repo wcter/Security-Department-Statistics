@@ -1,6 +1,6 @@
 import {
   DAY, HOUR, decodeMembers, describeMember, buildEvents, countChanges, headcountAt, rankSizesAt,
-  buildPeriod, buildBins, buildRankStats, buildRecruitStats, startOfDay,
+  buildPeriod, buildBins, buildRankStats, buildRecruitStats, buildClimbers, buildMonths, startOfDay,
 } from './model.js';
 import { lineChart, columnChart, clearCharts } from './charts.js';
 
@@ -18,7 +18,9 @@ const dateFmt = (opts) => {
 };
 const shortDate = dateFmt({ month: 'short', day: 'numeric' });
 const fullDate = dateFmt({ month: 'short', day: 'numeric', year: 'numeric' });
-const weekday = dateFmt({ weekday: 'long', month: 'long', day: 'numeric' });
+const weekday = dateFmt({ weekday: 'long', month: 'short', day: 'numeric' });
+const monthName = dateFmt({ month: 'short' });
+const year = dateFmt({ year: 'numeric' });
 const clock = dateFmt({ hour: 'numeric', minute: '2-digit' });
 
 /** One way of writing a length of time, used everywhere. */
@@ -171,8 +173,10 @@ PAGES.overview = () => {
   const n = countChanges(events, period.from);
   const was = period.previous && countChanges(events, period.previous.from, period.previous.to);
   const people = members.filter((m) => m.present).length;
-  const growth = people - headcountAt(members, [period.from - 1])[0];
   const started = !days();
+  // Just before the period, or for "all time" the first count ever taken.
+  const before = started ? status.trackingSince : period.from - 1;
+  const growth = people - headcountAt(members, [before])[0];
   const span = started ? `since ${shortDate(status.trackingSince)}` : `in the last ${days()} days`;
 
   const bins = buildBins(period).map((b, i, all) => {
@@ -199,7 +203,9 @@ PAGES.overview = () => {
 
   const ranks = buildRankStats(members, status.roles, now, period.from);
   const biggest = Math.max(...ranks.map((r) => r.people));
-  const sizesBefore = rankSizesAt(members, status.roles, [started ? status.trackingSince : period.from - 1]);
+  const sizesBefore = rankSizesAt(members, status.roles, [before]);
+  const climbers = buildClimbers(members, period.from).slice(0, 5);
+  const months = buildMonths(events, members, status.trackingSince, now).slice(0, 12);
   const sinceVisit = db.lastVisit && countChanges(events, db.lastVisit);
   const news = sinceVisit && Object.values(sinceVisit).some(Boolean);
 
@@ -227,6 +233,14 @@ PAGES.overview = () => {
         <div class="chart" id="c-flow"></div></section>
       <section class="card half"><h2>Promotions each ${each}</h2>
         <div class="chart" id="c-promos"></div></section>
+      <section class="card half"><div class="card-head"><h2>Biggest climbers</h2><span class="dim">${span}</span></div>
+        ${climbers.length ? `<ul class="events">${climbers.map((c) => `<li><a class="event climber" href="${here({ who: c.member.id })}">${avatar(c.member)}
+          <span class="what"><strong>${esc(c.member.username)}</strong><span class="dim">${esc(roleName(c.from))} to ${esc(roleName(c.to))} in ${atLeast(c.took, c.tookIsMinimum)}</span></span>
+          <b>+${plural(c.ranks, 'rank')}</b></a></li>`).join('')}</ul>` : '<p class="dim">Nobody has moved up yet.</p>'}</section>
+      <section class="card half months"><h2>Month by month</h2><table>
+        <thead><tr><th scope="col">Month</th><th scope="col">Joined</th><th scope="col">Left</th><th scope="col">Promoted</th><th scope="col">Demoted</th><th scope="col">Members</th></tr></thead>
+        <tbody>${months.map((m) => `<tr><th scope="row">${monthName(m.from)}<i class="wide-only"> ${year(m.from)}</i>${m.current ? ' <span>so far</span>' : m.partial ? ` <span>from ${shortDate(m.from)}</span>` : ''}</th>
+          ${[m.joined, m.left, m.promoted, m.demoted, m.people].map((v) => `<td class="n">${num(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
       <section class="card full"><div class="card-head"><h2>Latest changes</h2><a class="go" href="${hashFor('activity', { days: param('days') })}">All activity</a></div>
         <ul class="events">${events.filter((e) => e.type !== 'rename').slice(0, 10).map((e) => eventRow(e, true)).join('')}</ul></section>
     </div>`,
@@ -307,12 +321,32 @@ const COLUMNS = [['Member', 'name'], ['Rank', 'rank'], ['Time in rank', 'longest
 
 const joinedText = (m) => (m.joinedIsMinimum ? `Before ${fullDate(m.joined)}` : fullDate(m.joined));
 
+/** The list as filtered and sorted on screen, as a spreadsheet file. */
+function downloadList(list) {
+  const day = (t) => new Date(t * 1000).toLocaleDateString('en-CA'); // 2026-12-24
+  const rows = [['Username', 'Display name', 'Rank', 'In rank since', 'Joined', 'Promotions', 'Profile'], ...list.map((m) => [
+    m.username, m.displayName, roleName(m.role),
+    `${m.roleSinceIsMinimum ? 'before ' : ''}${day(m.roleSince)}`, `${m.joinedIsMinimum ? 'before ' : ''}${day(m.joined)}`,
+    m.promotions, `https://www.roblox.com/users/${m.id}/profile`,
+  ])];
+  // A leading apostrophe stops spreadsheets running a name such as "=1+1" as a formula.
+  const cell = (v) => `"${String(v).replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
+  const url = URL.createObjectURL(new Blob([`\ufeff${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`], { type: 'text/csv' }));
+  Object.assign(document.createElement('a'), { href: url, download: `members-${day(db.now)}.csv` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+let listed = [];
 PAGES.members = () => {
   const sort = SORTS[param('sort')] ? param('sort') : 'rank';
   const rank = param('rank');
   const list = db.members
     .filter((m) => m.present && (rank === '' || m.role === Number(rank)) && matches(m, query()))
     .sort((a, b) => SORTS[sort][1](a, b) || a.username.localeCompare(b.username));
+  listed = list;
+  // Searching for someone who has left should still find them.
+  const former = query() ? db.members.filter((m) => !m.present && (rank === '' || m.role === Number(rank)) && matches(m, query()))
+    .sort((a, b) => b.roleSince - a.roleSince) : [];
 
   return {
     html: `
@@ -333,8 +367,11 @@ PAGES.members = () => {
         <td>${esc(roleName(m.role))}</td>
         <td class="n">${atLeast(m.timeInRole, m.roleSinceIsMinimum)}</td>
         <td class="n">${joinedText(m)}</td>
-        <td class="n">${m.promotions}</td></tr>`).join('')}</tbody></table></div>` : empty('Nobody matches these filters.')}
-    ${more(list.length)}</div>`,
+        <td class="n">${m.promotions}</td></tr>`).join('')}</tbody></table></div>` : former.length ? '' : empty('Nobody matches these filters.')}
+    ${more(list.length)}
+    ${former.length ? `<section class="card"><h2>No longer in the department</h2><ul class="events">${former.slice(0, 20).map((m) => `<li><a class="event" href="${here({ who: m.id })}">${avatar(m)}
+      <span class="what"><strong>${esc(m.username)}</strong> <span class="dim">was ${esc(roleName(m.role))}</span></span><time>${fullDate(m.roleSince)}</time></a></li>`).join('')}</ul></section>` : ''}
+    ${list.length ? '<button class="link" type="button" id="download">Download this list for a spreadsheet</button>' : ''}</div>`,
   };
 };
 
@@ -371,7 +408,7 @@ PAGES.ranks = () => {
     html: `
     ${pageHead('Ranks', 'How big each rank is, how long it takes, and what happens to the people in it.')}
     <div class="card table ranks"><table>
-      <thead><tr><th scope="col">Rank</th><th scope="col">Members <span title="Change in the last 30 days">(30-day change)</span></th><th scope="col">Size since ${shortDate(status.trackingSince)}</th><th scope="col">Promoted, 30 days</th>
+      <thead><tr><th scope="col">Rank</th><th scope="col">Members <span title="Change in the last 30 days">(30-day change)</span></th><th scope="col">Size since ${shortDate(status.trackingSince).replace(' ', '&nbsp;')}</th><th scope="col">Promoted, 30 days</th>
         <th scope="col">Typical wait for promotion</th><th scope="col">What became of people who got here</th></tr></thead>
       <tbody>${ranks.slice().reverse().map((r) => `<tr data-href="${hashFor('members', { rank: r.index })}">
         <td><a href="${hashFor('members', { rank: r.index })}"><strong>${esc(r.role.name)}</strong></a></td>
@@ -508,9 +545,17 @@ document.addEventListener('click', (e) => {
     scrollTo(0, y);
     return;
   }
+  if (e.target.id === 'download') { downloadList(listed); return; }
   const row = e.target.closest('tr[data-href]');
   if (row && !e.target.closest('a')) location.hash = row.dataset.href;
   if (e.target === $('#profile')) $('#profile').close(); // the backdrop
+});
+// "/" jumps to the search box, from any page.
+document.addEventListener('keydown', (e) => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || $('#profile').open || e.target.matches('input, select, textarea')) return;
+  e.preventDefault();
+  if (!$('.search')) { history.pushState(null, '', '#members'); navigate(); }
+  $('.search').focus();
 });
 $('#profile').addEventListener('close', () => {
   if (param('who')) { history.replaceState(null, '', here({ who: '' })); route = readRoute(); }

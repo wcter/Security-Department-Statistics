@@ -148,6 +148,46 @@ export function rankSizesAt(members, roles, times) {
   return sizes;
 }
 
+/**
+ * Who rose the most ranks since `from`, demotions subtracted. Someone who joined
+ * during the period starts from the rank they joined at. Ties go to the quicker climb,
+ * counted from the day they got the rank they started from.
+ */
+export function buildClimbers(members, from) {
+  const list = [];
+  for (const m of members) {
+    if (!m.present) continue;
+    let start = null;
+    m.history.forEach(([t, role], i) => {
+      if (role === GONE) start = null; // left and came back: count from the return
+      else if (role >= 0 && (t < from || start === null)) start = { t, role, unseen: i === 0 && m.preexisting };
+    });
+    if (m.role > start.role) {
+      list.push({
+        member: m, from: start.role, to: m.role, ranks: m.role - start.role,
+        took: m.roleSince - start.t, tookIsMinimum: start.unseen,
+      });
+    }
+  }
+  return list.sort((a, b) => b.ranks - a.ranks || a.took - b.took);
+}
+
+/** Totals for each calendar month, viewer's time, newest first. */
+export function buildMonths(events, members, trackingSince, now) {
+  const months = [];
+  const d = new Date(now * 1000);
+  for (let y = d.getFullYear(), m = d.getMonth(), to = Infinity; ; m--) {
+    const start = new Date(y, m, 1).getTime() / 1000;
+    const from = Math.max(start, trackingSince);
+    months.push({
+      from, partial: start < trackingSince, current: to === Infinity,
+      ...countChanges(events, from, to), people: headcountAt(members, [to === Infinity ? now : to - 1])[0],
+    });
+    if (start <= trackingSince) return months;
+    to = start;
+  }
+}
+
 /** Midnight, viewer's time, `daysAgo` days before the day containing `t`. */
 export function startOfDay(t, daysAgo = 0) {
   const d = new Date(t * 1000);

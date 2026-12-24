@@ -78,9 +78,28 @@ test('counts, headcount and rank stats agree with the timelines', () => {
   assert.deepEqual(model.headcountAt(people, [T0, T0 + 3 * 86400, now]), [1, 3, 2]);
   assert.deepEqual(model.buildRankStats(people, status.roles, now).map((s) => s.people), [0, 1, 1, 0]);
   assert.deepEqual(model.rankSizesAt(people, status.roles, [T0, T0 + 3 * 86400, now]), [[0, 2, 0], [0, 0, 1], [1, 1, 1], [0, 0, 0]]);
+  const described = people.map((m) => model.describeMember(m, now));
+  const months = model.buildMonths(events, described, T0, now);
+  assert.equal(months[0].people, described.filter((m) => m.present).length);
+  for (const key of ['joined', 'left', 'promoted', 'demoted']) {
+    assert.equal(months.reduce((sum, m) => sum + m[key], 0), model.countChanges(events, T0)[key], key);
+  }
   const recruits = model.buildRecruitStats(people, status.roles, now);
   assert.deepEqual([recruits.total, recruits.promoted, recruits.left, recruits.waiting], [2, 1, 1, 0]);
   assert.deepEqual(recruits.reached, [2, 1, 0, 0]);
+});
+
+test('climbers count net ranks gained within the period', () => {
+  const person = (id, preexisting, history) => model.describeMember({ id, username: `u${id}`, displayName: '', preexisting, history, names: [] }, 1000);
+  const climbers = model.buildClimbers([
+    person(1, true, [[0, 1], [50, 2], [200, 3], [300, 5]]), // 2 to 5 since t=100
+    person(2, false, [[150, 0], [200, 2], [300, 1]]), // joined inside: 0 to 1
+    person(3, true, [[0, 4]]), // never moved
+    person(4, true, [[0, 0], [200, 4], [300, model.GONE]]), // left
+    person(5, true, [[0, 3], [200, model.GONE], [300, 0], [400, 1]]), // came back lower
+    person(6, true, [[0, 4], [200, 3]]), // demoted
+  ], 100);
+  assert.deepEqual(climbers.map((c) => [c.member.id, c.from, c.to, c.ranks, c.took]), [[1, 2, 5, 3, 250], [5, 0, 1, 1, 100], [2, 0, 1, 1, 150]]);
 });
 
 test('bars cover the period exactly, so they add up to the totals', () => {

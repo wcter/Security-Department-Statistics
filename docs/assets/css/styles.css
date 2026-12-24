@@ -153,6 +153,11 @@ main { padding-block: 28px 40px; display: grid; gap: var(--gap); min-height: 70v
 
 .more { justify-self: center; height: 40px; padding: 0 18px; font: inherit; color: var(--text); background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); cursor: pointer; }
 .more:hover { border-color: #45484d; }
+.link { justify-self: center; padding: 4px 8px; font: inherit; font-size: 14px; color: var(--link); background: none; border: 0; cursor: pointer; }
+.link:hover { text-decoration: underline; }
+.climber .what { display: grid; }
+.climber .dim { font-size: 13px; }
+.climber > b { white-space: nowrap; }
 
 /* tables */
 .table { padding: 0; overflow: hidden; }
@@ -183,6 +188,14 @@ tr:hover .range { background: var(--line); }
 .range i { position: absolute; top: 0; bottom: 0; background: var(--accent); border-radius: 4px; }
 .split { display: flex; gap: 2px; height: 8px; min-width: 160px; margin-bottom: 4px; }
 .split i { min-width: 2px; border-radius: 2px; }
+
+.months table { margin-top: 8px; font-size: 14px; }
+.months :is(th, td) { padding: 10px 0 10px 12px; text-align: right; }
+.months :is(th, td):first-child { padding-left: 0; text-align: left; }
+.months tbody th { color: var(--text); font-size: 14px; }
+.months i { font-style: normal; }
+.months tbody th span { color: var(--dim); font-size: 13px; white-space: nowrap; }
+.months tbody tr:last-child th { border-bottom: 0; }
 
 /* profile */
 .profile {
@@ -249,13 +262,19 @@ tr:hover .range { background: var(--line); }
   .table { padding: 0; }
   .events { margin-inline: -8px; }
   .event { gap: 10px; padding-inline: 8px; align-items: start; }
-  .event .avatar, .wide-only { display: none; }
+  .event:not(.climber) .avatar, .wide-only { display: none; }
+  .months thead th { font-size: 12px; }
+  .months :is(th, td) { padding-left: 4px; }
+  .months tbody th span { display: block; }
   .phone-only { display: block; }
   .top { top: -48px; } /* the name scrolls away, the menu stays */
   .bars.roomy li > * { grid-template-columns: 1fr 90px; }
   .bars.roomy .track { grid-column: 1 / -1; grid-row: 2; }
   .table:not(.ranks) :is(th, td):is(:nth-child(2), :nth-child(n+4)) { display: none; }
   th, td { padding-inline: 10px; }
+}
+@media (max-width: 380px) {
+  .months :is(th, td):nth-child(5) { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .profile[open] { animation: slide .18s ease-out; }
