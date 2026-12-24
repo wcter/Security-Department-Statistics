@@ -202,7 +202,7 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
   const heartbeatDue = !lastStatus
     || now - Date.parse(lastStatus.checkedAt) >= (cfg.tracking?.heartbeatMinutes ?? 55) * 60000
     || lastStatus.complete !== complete;
-  const newPictures = await updateAvatars(F.avatars, [...current.keys()].sort((a, b) => a - b), now, cfg.collection, log);
+  const newPictures = await updateAvatars(F.avatars, [...state.keys()].sort((a, b) => a - b), now, cfg.collection, log);
   const publish = changed || heartbeatDue || newPictures;
   if (publish) {
     writeJSON(F.status, { checkedAt: nowISO, complete, source: process.env.RGS_SOURCE || 'local' }, { pretty: true });
