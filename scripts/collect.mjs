@@ -205,7 +205,7 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
   const newPictures = await updateAvatars(F.avatars, [...state.keys()].sort((a, b) => a - b), now, cfg.collection, log);
   const publish = changed || heartbeatDue || newPictures;
   if (publish) {
-    writeJSON(F.status, { checkedAt: nowISO, complete, source: process.env.RGS_SOURCE || 'local' }, { pretty: true });
+    writeJSON(F.status, { checkedAt: nowISO, complete }, { pretty: true });
     writeJSON(F.roles, roles, { pretty: true });
     writeJSON(F.group, {
       id: group.id,

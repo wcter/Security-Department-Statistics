@@ -40,7 +40,7 @@ Roblox shows who holds which rank right now, and no history. So a collector read
 
 ### How often it checks
 
-The GitHub workflow asks to run every 15 minutes, but GitHub delays and skips scheduled runs when it is busy. For checks that happen on time, run the collector on a machine that is always on: see [self-host/README.md](self-host/README.md). GitHub then steps back, and takes over again if that machine goes quiet for 90 minutes.
+A GitHub workflow asks to run every 15 minutes. GitHub delays and skips scheduled runs when it is busy, so expect fewer than that. To check right now, open **Actions, Collect group snapshot, Run workflow**.
 
 A check that finds nothing new commits nothing, apart from an hourly "still alive" update. The site shows when the group was last checked, and says so when that is more than 6 hours ago.
 
@@ -58,7 +58,6 @@ docs/                       the website (GitHub Pages serves this folder)
   assets/js/model.js        every number on the site is calculated here
 scripts/collect.mjs         reads the roster and logs changes
 scripts/build.mjs           cleans the log and writes docs/stats/
-self-host/                  runs the collector on your own machine
 ```
 
 ## Working on it

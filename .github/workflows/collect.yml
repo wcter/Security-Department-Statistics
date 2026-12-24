@@ -3,8 +3,7 @@ name: Collect group snapshot
 on:
   schedule:
     # Every 15 minutes, off the busy quarter-hours. GitHub delays and skips scheduled
-    # runs when it is busy, so treat this as "as often as GitHub allows". For checks
-    # that really do happen on time, see self-host/README.md.
+    # runs when it is busy, so treat this as "as often as GitHub allows".
     - cron: "4,19,34,49 * * * *"
   workflow_dispatch:
   push:
@@ -34,27 +33,10 @@ jobs:
         if: github.event_name == 'push'
         run: npm test
 
-      - name: Is another machine already doing this?
-        id: guard
-        if: github.event_name == 'schedule'
-        run: |
-          node -e '
-            const fs = require("fs");
-            let s = {}; try { s = JSON.parse(fs.readFileSync("data/status.json")); } catch {}
-            const minutes = (Date.now() - Date.parse(s.checkedAt)) / 60000;
-            const skip = s.source === "self-hosted" && minutes < 90;
-            console.log(skip ? `Self-hosted collector reported ${Math.round(minutes)} min ago, skipping.` : "Collecting here.");
-            fs.appendFileSync(process.env.GITHUB_OUTPUT, `skip=${skip}\n`);
-          '
-
       - name: Check the group
-        if: steps.guard.outputs.skip != 'true'
         run: node scripts/collect.mjs
-        env:
-          RGS_SOURCE: github-actions
 
       - name: Build and publish
-        if: steps.guard.outputs.skip != 'true'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

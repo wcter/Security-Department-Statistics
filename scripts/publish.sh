@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Commit whatever the collector changed and push it. Used by the GitHub workflow and
-# by self-host/collect.sh, so both follow the same rules.
+# Commit whatever the collector changed and push it. Used by the GitHub workflow.
 #
 # If another collector pushed newer data in the meantime, this run's data is dropped
 # instead of merged: the next check compares against the newer state and misses nothing.
