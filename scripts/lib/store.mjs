@@ -2,8 +2,7 @@
  * NDJSON state store.
  *
  * Why not one big JSON file: a 50k-member group serialised as a single JSON blob
- * is ~10 MB, and git stores a fresh 10 MB blob on every one of the 120 commits a
- * month this repo makes. NDJSON sorted by user id means a snapshot that changes
+ * is ~10 MB, and git stores a fresh 10 MB blob on every commit the collector makes. NDJSON sorted by user id means a snapshot that changes
  * 40 members produces ~40 changed lines, and git's delta compression handles the
  * rest. Repo growth becomes proportional to real churn, not roster size.
  */
@@ -92,13 +91,12 @@ export function appendNDJSON(file, rows) {
   return rows.length;
 }
 
-/** Keep an append-only log from growing without bound. */
-export async function trimNDJSON(file, maxRows) {
-  if (!fs.existsSync(file)) return 0;
-  const rows = await loadNDJSON(file);
-  if (rows.length <= maxRows) return rows.length;
-  writeNDJSON(file, rows.slice(rows.length - maxRows));
-  return maxRows;
+/** Skip the write when nothing changed, so git sees a clean tree. */
+export function writeTextIfChanged(file, text) {
+  if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === text) return false;
+  ensureDir(path.dirname(file));
+  fs.writeFileSync(file, text);
+  return true;
 }
 
 export class Logger {

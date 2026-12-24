@@ -1,0 +1,59 @@
+{
+  "title": "SCPF Security Department",
+  "scope": "Counts Security Intern through Chief of Security, plus wcter. O5 Council and above are left out.",
+  "groupUrl": "https://www.roblox.com/communities/4606666/SCPF-Security-Department",
+  "checkedAt": 1798066102,
+  "complete": true,
+  "trackingSince": 1785940061,
+  "hiddenPeople": 6,
+  "roles": [
+    {
+      "name": "Security Intern",
+      "rank": 1
+    },
+    {
+      "name": "Security Cadet",
+      "rank": 20
+    },
+    {
+      "name": "Security Agent",
+      "rank": 30
+    },
+    {
+      "name": "Security Guard",
+      "rank": 40
+    },
+    {
+      "name": "Security Sentry",
+      "rank": 50
+    },
+    {
+      "name": "Security Specialist",
+      "rank": 60
+    },
+    {
+      "name": "Security Corporal",
+      "rank": 100
+    },
+    {
+      "name": "Security Officer",
+      "rank": 150
+    },
+    {
+      "name": "Security Lieutenant",
+      "rank": 170
+    },
+    {
+      "name": "Security Major",
+      "rank": 175
+    },
+    {
+      "name": "Chief of Security",
+      "rank": 180
+    },
+    {
+      "name": "Overseer",
+      "rank": 253
+    }
+  ]
+}

@@ -2,16 +2,16 @@ name: Collect group snapshot
 
 on:
   schedule:
-    # Every 6 hours at :07 past, to dodge the top-of-hour runner stampede.
-    - cron: "7 */6 * * *"
+    # Every 15 minutes, off the busy quarter-hours. GitHub delays and skips scheduled
+    # runs when it is busy, so treat this as "as often as GitHub allows". For checks
+    # that really do happen on time, see self-host/README.md.
+    - cron: "4,19,34,49 * * * *"
   workflow_dispatch:
-    inputs:
-      rebuild_only:
-        description: "Skip API collection, only regenerate site payloads"
-        type: boolean
-        default: false
+  push:
+    branches: [main]
+    paths: ["scripts/**", "tests/**", "docs/assets/**", "docs/index.html", "config.json", ".github/workflows/collect.yml"]
 
-# Never let two collectors race on the same state files.
+# Never let two collectors work on the same files.
 concurrency:
   group: collect-${{ github.ref }}
   cancel-in-progress: false
@@ -22,60 +22,41 @@ permissions:
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-
+    timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
-      - name: Collect snapshot
-        if: ${{ inputs.rebuild_only != true }}
+      - name: Test
+        if: github.event_name == 'push'
+        run: npm test
+
+      - name: Is another machine already doing this?
+        id: guard
+        if: github.event_name == 'schedule'
+        run: |
+          node -e '
+            const fs = require("fs");
+            let s = {}; try { s = JSON.parse(fs.readFileSync("data/status.json")); } catch {}
+            const minutes = (Date.now() - Date.parse(s.checkedAt)) / 60000;
+            const skip = s.source === "self-hosted" && minutes < 90;
+            console.log(skip ? `Self-hosted collector reported ${Math.round(minutes)} min ago, skipping.` : "Collecting here.");
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, `skip=${skip}\n`);
+          '
+
+      - name: Check the group
+        if: steps.guard.outputs.skip != 'true'
         run: node scripts/collect.mjs
         env:
-          NODE_OPTIONS: --max-old-space-size=4096
+          RGS_SOURCE: github-actions
 
-      - name: Build site payloads
-        run: node scripts/build.mjs
-        env:
-          NODE_OPTIONS: --max-old-space-size=4096
-
-      - name: Commit and push
+      - name: Build and publish
+        if: steps.guard.outputs.skip != 'true'
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-          if [ -z "$(git status --porcelain data docs/data)" ]; then
-            echo "No changes to commit."
-            exit 0
-          fi
-
-          git add data docs/data
-          git commit -m "snapshot: $(date -u '+%Y-%m-%d %H:%M UTC')"
-
-          # A scheduled run can collide with a manual one; rebase rather than fail.
-          for i in 1 2 3; do
-            if git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && \
-               git push origin "HEAD:${GITHUB_REF_NAME}"; then
-              exit 0
-            fi
-            echo "Push attempt $i failed, retrying in 10s..."
-            sleep 10
-          done
-          echo "Could not push after 3 attempts." >&2
-          exit 1
-
-      - name: Run summary
-        if: always()
-        run: |
-          {
-            echo "### Collection run"
-            echo ""
-            echo '```'
-            tail -n 40 data/collect.log 2>/dev/null || echo "(no log produced)"
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          node scripts/build.mjs
+          scripts/publish.sh "$GITHUB_REF_NAME"

@@ -1,24 +1,25 @@
 #!/usr/bin/env node
 /**
- * Snapshot the group roster and diff it against stored state.
+ * Read the group's roster, compare it with the last known state, log what changed.
  *
- * Every run produces:
- *   data/members.ndjson   canonical per-member state + rank history  (rewritten, sorted)
- *   data/events.ndjson    append-only log of joins/promotions/demotions/leaves/renames
- *   data/snapshots.ndjson one row per run: totals and per-role headcount
- *   data/roles.json       latest role definitions
+ *   data/members.ndjson    one line per person: current role and role history
+ *   data/events.ndjson     append-only log of joins, moves, departures and renames
+ *   data/snapshots.ndjson  headcount per role, added when something changes
+ *   data/status.json       when the group was last checked
+ *
+ * When nothing changed, no file is touched, so frequent checks do not mean a commit
+ * every time. status.json is refreshed about once an hour regardless, so the site can
+ * tell "nothing happened" apart from "the tracker is broken".
  */
 
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { RobloxClient, pool } from './lib/roblox.mjs';
+import { RobloxClient } from './lib/roblox.mjs';
 import {
   readJSON, writeJSON, loadNDJSON, writeNDJSON, appendNDJSON, ensureDir, Logger,
 } from './lib/store.mjs';
-import { buildRoleIndex } from './lib/stats.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-// RGS_DATA_DIR lets tests point the collector at a scratch directory.
 const DATA = process.env.RGS_DATA_DIR || path.join(ROOT, 'data');
 const F = {
   members: path.join(DATA, 'members.ndjson'),
@@ -26,266 +27,209 @@ const F = {
   snapshots: path.join(DATA, 'snapshots.ndjson'),
   roles: path.join(DATA, 'roles.json'),
   group: path.join(DATA, 'group.json'),
+  status: path.join(DATA, 'status.json'),
   log: path.join(DATA, 'collect.log'),
 };
 
-const cfg = readJSON(path.join(ROOT, 'config.json'));
-if (!cfg?.groupId) throw new Error('config.json is missing groupId');
+const SNAPSHOT_EVERY_MS = 6 * 3600 * 1000;
 
-const log = new Logger(F.log);
-const now = Date.now();
-const nowISO = new Date(now).toISOString();
+/** Who holds what right now, plus the roles we failed to read. */
+async function fetchRoster(client, groupId, roles, cfg, log) {
+  const current = new Map(); // userId -> { u, d, rank, roleId, base }
+  const failed = new Map();  // roleId -> role
 
-async function main() {
-  ensureDir(DATA);
-  log.log(`Collecting group ${cfg.groupId}`);
-
-  const client = new RobloxClient(cfg.collection);
-
-  /* ---- 1. group + roles ------------------------------------------------ */
-
-  const group = await client.getGroup(cfg.groupId);
-  if (!group) throw new Error(`Group ${cfg.groupId} not found (404)`);
-
-  const roles = await client.getRoles(cfg.groupId);
-  if (!roles.length) throw new Error('Group returned no roles');
-
-  log.log(`"${group.name}" — ${group.memberCount.toLocaleString()} members across ${roles.length} roles`);
-
-  /* ---- 2. full roster --------------------------------------------------- */
-
-  const minRank = cfg.tracking?.minTrackedRank ?? 0;
-  const watchlist = new Set((cfg.tracking?.watchlist || []).map((s) => String(s).toLowerCase()));
-  const roleIdx = buildRoleIndex(roles);
-
-  // Rank 0 is Roblox's Guest pseudo-role. It never contains members.
-  let targetRoles = roles.filter((r) => r.rank > 0);
-  if (!cfg.tracking?.trackAllMembers) targetRoles = targetRoles.filter((r) => r.rank >= minRank);
-
-  // The auto-generated base role ("Member", isBase) does NOT hold only unassigned
-  // members — it enumerates the ENTIRE membership, group owner included. Fetched
-  // alongside the real roles it would overwrite everyone's true rank with "Member".
-  // So base roles are fetched first, alone, and every specific role fetched
-  // afterwards overwrites them. Whoever remains genuinely holds no other role.
-  const baseRoles = targetRoles.filter((r) => r.isBase);
-  const specificRoles = targetRoles.filter((r) => !r.isBase);
-
-  const current = new Map(); // userId -> { u, d, rank, roleId }
-  const failures = [];
-  let fetched = 0;
-
-  const fetchRole = async (role) => {
-    try {
-      const { pages, total } = await client.eachRoleMember(
-        cfg.groupId,
-        role.id,
-        async (users) => {
-          for (const entry of users) {
-            current.set(entry.userId, {
-              u: entry.username,
-              d: entry.displayName || entry.username,
-              rank: role.rank,
-              roleId: role.id,
-            });
-          }
-          fetched += users.length;
-        },
-        { pageSize: cfg.collection?.pageSize ?? 100 }
-      );
-      log.log(`  ${role.name} (rank ${role.rank}): ${total} members over ${pages} pages`);
-    } catch (err) {
-      failures.push({ role: role.name, roleId: role.id, error: String(err.message) });
-      log.log(`  !! ${role.name} failed: ${err.message}`);
+  const readRole = async (role) => {
+    const found = [];
+    const { total } = await client.eachRoleMember(
+      groupId, role.id, async (users) => { found.push(...users); }, { pageSize: cfg.pageSize ?? 100 }
+    );
+    // An empty list for a role the group itself says is occupied is a failed read.
+    if (!total && !role.isBase && role.memberCount > 0) throw new Error(`empty list, expected ${role.memberCount}`);
+    for (const user of found) {
+      const seen = current.get(user.userId);
+      // The base role lists the entire group, and one person can hold several
+      // roles. Their highest real role is the one that counts, whatever the order
+      // the lists arrived in.
+      if (seen && !seen.base && (role.isBase || seen.rank >= role.rank)) continue;
+      current.set(user.userId, {
+        u: user.username,
+        d: user.displayName || user.username,
+        rank: role.rank,
+        roleId: role.id,
+        base: !!role.isBase,
+      });
     }
+    log.log(`  ${role.name} (rank ${role.rank}): ${total}`);
   };
 
-  if (baseRoles.length) {
-    log.log('  base-role pass (superseded by specific roles):');
-    for (const role of baseRoles) await fetchRole(role);
+  // Rank 0 is Roblox's "Guest" and never has members; empty roles need no request.
+  let queue = roles
+    .filter((r) => r.rank > 0 && (r.isBase || r.memberCount !== 0))
+    .sort((a, b) => b.rank - a.rank);
+  const passes = cfg.rolePasses ?? 3;
+  for (let pass = 1; pass <= passes && queue.length; pass++) {
+    failed.clear();
+    for (const role of queue) {
+      try {
+        await readRole(role);
+      } catch (err) {
+        failed.set(role.id, role);
+        log.log(`  !! ${role.name} failed (pass ${pass}/${passes}): ${err.message}`);
+      }
+    }
+    queue = [...failed.values()];
   }
+  return { current, failed };
+}
 
-  // Specific roles in parallel; pages within a role stay sequential because the
-  // cursor is inherently serial.
-  await pool(specificRoles, cfg.collection?.roleConcurrency ?? 4, fetchRole);
+export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) } = {}) {
+  cfg ||= readJSON(path.join(ROOT, 'config.json'));
+  if (!cfg?.groupId) throw new Error('config.json is missing groupId');
+  ensureDir(DATA);
 
-  // A partial roster must never be read as "everyone left". This is the single
-  // most destructive failure mode for a diff-based tracker.
-  const rosterComplete = failures.length === 0;
-  if (!rosterComplete) {
-    log.log(`WARNING: ${failures.length} role(s) failed - departure detection disabled this run.`);
-  }
-
-  const leftoverBase = [...current.values()].filter((v) => roleIdx.resolve(v.roleId)?.base).length;
-  log.log(`Roster: ${current.size.toLocaleString()} unique members (${fetched.toLocaleString()} rows fetched)`);
-  if (leftoverBase) log.log(`  ${leftoverBase} member(s) hold no specific role.`);
-
-  if (current.size === 0) throw new Error('Fetched an empty roster; refusing to overwrite state.');
-
-  /* ---- 3. load prior state --------------------------------------------- */
-
-  const prior = await loadNDJSON(F.members);
-  const state = new Map(prior.map((m) => [m.id, m]));
-  const isBootstrap = state.size === 0;
-
-  if (isBootstrap) {
-    log.log('First run — bootstrapping. Existing members get a "tracked since" date, not a join date.');
-  }
-
-  /* ---- 4. diff ---------------------------------------------------------- */
-
-  const events = [];
-  const newUserIds = [];
+  const nowISO = new Date(now).toISOString();
   const grace = cfg.tracking?.leaveGracePeriod ?? 2;
+  const client = new RobloxClient(cfg.collection);
+
+  log.log(`Checking group ${cfg.groupId}`);
+  const group = await client.getGroup(cfg.groupId);
+  if (!group) throw new Error(`Group ${cfg.groupId} not found (404)`);
+  const roles = await client.getRoles(cfg.groupId);
+  if (!roles.length) throw new Error('Group returned no roles');
+  const nameOf = (id) => roles.find((r) => r.id === id)?.name ?? null;
+
+  const { current, failed } = await fetchRoster(client, cfg.groupId, roles, cfg.collection || {}, log);
+  if (!current.size) throw new Error('Fetched an empty roster; refusing to overwrite state.');
+  const complete = failed.size === 0;
+  if (!complete) log.log(`WARNING: ${failed.size} role(s) unreadable. Nobody is marked as moved or gone because of them.`);
+
+  /* ---- compare with what we knew ---------------------------------------- */
+
+  const state = new Map((await loadNDJSON(F.members)).map((m) => [m.id, m]));
+  const before = new Map([...state].map(([id, m]) => [id, JSON.stringify(m)]));
+  const firstRun = state.size === 0;
+  const events = [];
 
   for (const [id, live] of current) {
     const rec = state.get(id);
 
     if (!rec) {
-      const fresh = {
-        id,
-        u: live.u,
-        d: live.d,
-        r: live.rank,
-        ri: live.roleId,
-        fs: nowISO,
-        ls: nowISO,
-        since: nowISO,
-        boot: isBootstrap,
-        // History stores roleId, not rank: rank is not unique across roles.
+      state.set(id, {
+        id, u: live.u, d: live.d, r: live.rank, ri: live.roleId,
+        fs: nowISO, since: nowISO, boot: firstRun,
+        // Role ids, not ranks: "Member" and "Security Intern" share rank 1.
         h: [[nowISO, live.roleId]],
-        miss: 0,
-        left: null,
-      };
-      if (watchlist.has(String(live.u).toLowerCase())) fresh.watch = true;
-      state.set(id, fresh);
-      newUserIds.push(id);
-      if (!isBootstrap) {
-        events.push({ t: nowISO, type: 'join', id, u: live.u, to: live.rank, roleId: live.roleId, toName: roleIdx.nameOf(live.roleId) });
+        miss: 0, left: null,
+      });
+      if (!firstRun) {
+        events.push({ t: nowISO, type: 'join', id, u: live.u, to: live.rank, roleId: live.roleId, toName: nameOf(live.roleId) });
       }
       continue;
     }
 
-    rec.ls = nowISO;
+    delete rec.ls; // written by older versions; it changed every line on every run
     rec.miss = 0;
-
-    if (rec.left) {
-      events.push({ t: nowISO, type: 'rejoin', id, u: live.u, to: live.rank, roleId: live.roleId, toName: roleIdx.nameOf(live.roleId) });
-      rec.left = null;
-      // Treat the return as a new spell so time-in-rank isn't measured across the gap.
-      rec.since = nowISO;
-      rec.h.push([nowISO, live.roleId]);
-    }
-
+    rec.d = live.d;
     if (rec.u !== live.u) {
       (rec.names ||= []).push([nowISO, rec.u]);
       events.push({ t: nowISO, type: 'rename', id, u: live.u, from: rec.u });
       rec.u = live.u;
     }
-    if (rec.d !== live.d) rec.d = live.d;
 
-    // Compare roleId, not rank: "Member" and "Security Intern" are both rank 1,
-    // so a move between them is invisible to a rank comparison.
-    if (rec.ri !== live.roleId) {
-      const type = live.rank > rec.r ? 'promote' : live.rank < rec.r ? 'demote' : 'lateral';
+    // Seen in the group, but in no specific role: almost always a list that failed
+    // to load or shifted while we were paging through it. Keep the role we know
+    // unless full reads keep saying the same thing.
+    if (live.base && !rec.left && rec.ri !== live.roleId) {
+      if (!complete) continue;
+      rec.norole = (rec.norole || 0) + 1;
+      if (rec.norole < grace) continue;
+    }
+    delete rec.norole;
+
+    if (rec.left) {
+      events.push({ t: nowISO, type: 'rejoin', id, u: live.u, to: live.rank, roleId: live.roleId, toName: nameOf(live.roleId) });
+      rec.left = null;
+    } else if (rec.ri !== live.roleId) {
+      // The role they were in could not be read, so a lower one proves nothing.
+      if (failed.has(rec.ri) && live.rank < rec.r) continue;
       events.push({
-        t: nowISO, type, id, u: live.u,
-        from: rec.r, to: live.rank,
-        fromRoleId: rec.ri, roleId: live.roleId,
-        fromName: roleIdx.nameOf(rec.ri), toName: roleIdx.nameOf(live.roleId),
-        // Days served in the role they just left — the headline promotion-window datum.
+        t: nowISO,
+        type: live.rank > rec.r ? 'promote' : live.rank < rec.r ? 'demote' : 'lateral',
+        id, u: live.u, from: rec.r, to: live.rank,
+        fromRoleId: rec.ri, roleId: live.roleId, fromName: nameOf(rec.ri), toName: nameOf(live.roleId),
         heldDays: +((now - Date.parse(rec.since || rec.fs)) / 86400000).toFixed(3),
       });
-      rec.r = live.rank;
-      rec.ri = live.roleId;
-      rec.since = nowISO;
-      rec.h.push([nowISO, live.roleId]);
-    }
+    } else continue;
+
+    rec.r = live.rank;
+    rec.ri = live.roleId;
+    rec.since = nowISO;
+    rec.h.push([nowISO, live.roleId]);
   }
 
-  let departures = 0;
-  if (rosterComplete) {
+  // An incomplete read must never be mistaken for people leaving.
+  if (complete) {
     for (const [id, rec] of state) {
       if (current.has(id) || rec.left) continue;
+      delete rec.ls;
       rec.miss = (rec.miss || 0) + 1;
-      // Paginating a live roster can transiently drop a member; require the miss
-      // to repeat before recording a departure.
-      if (rec.miss >= grace) {
-        rec.left = nowISO;
-        departures++;
-        events.push({ t: nowISO, type: 'leave', id, u: rec.u, from: rec.r, fromRoleId: rec.ri, fromName: roleIdx.nameOf(rec.ri) });
-      }
+      if (rec.miss < grace) continue; // a list can drop someone for a moment
+      rec.left = nowISO;
+      events.push({ t: nowISO, type: 'leave', id, u: rec.u, from: rec.r, fromRoleId: rec.ri, fromName: nameOf(rec.ri) });
     }
   }
 
-  /* ---- 5. account details for newcomers (cached forever) ---------------- */
+  /* ---- write only what changed ------------------------------------------ */
 
-  if (cfg.tracking?.fetchAccountDetails && newUserIds.length) {
-    log.log(`Fetching account details for ${newUserIds.length.toLocaleString()} new member(s)...`);
-    try {
-      const details = await client.getUserDetails(newUserIds);
-      for (const [id, u] of details) {
-        const rec = state.get(id);
-        if (rec && u.created) rec.created = u.created;
-      }
-    } catch (err) {
-      // Nice-to-have data; never worth failing a run over.
-      log.log(`  account detail fetch failed (non-fatal): ${err.message}`);
-    }
-  }
-
-  /* ---- 6. persist -------------------------------------------------------- */
-
-  const byRole = {};
-  for (const role of roles) byRole[role.id] = 0;
-  for (const v of current.values()) byRole[v.roleId] = (byRole[v.roleId] || 0) + 1;
-
-  const snapshot = {
-    t: nowISO,
-    memberCount: group.memberCount,
-    tracked: current.size,
-    roster: [...state.values()].filter((m) => !m.left).length,
-    byRole,
-    complete: rosterComplete,
-    events: events.length,
-  };
-
-  writeNDJSON(F.members, [...state.values()], { sortKey: 'id' });
+  const changed = [...state].some(([id, m]) => before.get(id) !== JSON.stringify(m));
+  if (changed) writeNDJSON(F.members, [...state.values()], { sortKey: 'id' });
   appendNDJSON(F.events, events);
-  appendNDJSON(F.snapshots, [snapshot]);
-  writeJSON(F.roles, roles, { pretty: true });
-  writeJSON(F.group, {
-    id: group.id,
-    name: group.name,
-    description: group.description,
-    memberCount: group.memberCount,
-    owner: group.owner || null,
-    shout: group.shout || null,
-    url: cfg.groupUrl || `https://www.roblox.com/groups/${group.id}`,
-    capturedAt: nowISO,
-  }, { pretty: true });
 
-  const tally = events.reduce((acc, e) => ((acc[e.type] = (acc[e.type] || 0) + 1), acc), {});
-  log.log(
-    `Done. state=${state.size.toLocaleString()} events=${events.length} ` +
-    `(${Object.entries(tally).map(([k, v]) => `${k}:${v}`).join(' ') || 'none'}) ` +
-    `departures=${departures} requests=${client.stats.requests} ` +
-    `retries=${client.stats.retries} rate-limited=${client.stats.rateLimited}`
-  );
+  const snapshots = await loadNDJSON(F.snapshots);
+  const lastSnapshot = snapshots[snapshots.length - 1];
+  if (complete && (events.length || !lastSnapshot || now - Date.parse(lastSnapshot.t) >= SNAPSHOT_EVERY_MS)) {
+    const byRole = Object.fromEntries(roles.map((r) => [r.id, 0]));
+    for (const v of current.values()) byRole[v.roleId]++;
+    appendNDJSON(F.snapshots, [{
+      t: nowISO, memberCount: group.memberCount, tracked: current.size, byRole, complete, events: events.length,
+    }]);
+  }
+
+  const lastStatus = readJSON(F.status);
+  const heartbeatDue = !lastStatus
+    || now - Date.parse(lastStatus.checkedAt) >= (cfg.tracking?.heartbeatMinutes ?? 55) * 60000
+    || lastStatus.complete !== complete;
+  const publish = changed || heartbeatDue;
+  if (publish) {
+    writeJSON(F.status, { checkedAt: nowISO, complete, source: process.env.RGS_SOURCE || 'local' }, { pretty: true });
+    writeJSON(F.roles, roles, { pretty: true });
+    writeJSON(F.group, {
+      id: group.id,
+      name: group.name,
+      description: group.description,
+      memberCount: group.memberCount,
+      owner: group.owner || null,
+      url: cfg.groupUrl || `https://www.roblox.com/groups/${group.id}`,
+    }, { pretty: true });
+  }
+
+  const tally = {};
+  for (const e of events) tally[e.type] = (tally[e.type] || 0) + 1;
+  log.log(`Done: ${current.size} people, ${events.length} changes `
+    + `(${Object.entries(tally).map(([k, v]) => `${k} ${v}`).join(', ') || 'none'}), `
+    + `${client.stats.requests} requests, ${client.stats.rateLimited} rate-limited`
+    + `${publish ? '' : ', nothing to publish'}`);
+  return { events, complete, publish };
 }
 
-export async function run() {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const log = new Logger(F.log);
   try {
-    await main();
+    await collect({ log });
   } catch (err) {
     log.log(`FATAL: ${err.stack || err.message}`);
     process.exitCode = 1;
-    throw err;
   } finally {
     log.flush();
   }
 }
-
-// Only self-execute when run directly, so tests can import and drive it.
-const invokedDirectly =
-  process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
-if (invokedDirectly) run().catch(() => {});

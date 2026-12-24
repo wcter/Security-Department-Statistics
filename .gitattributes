@@ -7,5 +7,6 @@
 *.css    text eol=lf
 *.html   text eol=lf
 
-docs/data/** linguist-generated=true -diff
+docs/stats/** linguist-generated=true -diff
 data/**      linguist-generated=true
+*.sh     text eol=lf

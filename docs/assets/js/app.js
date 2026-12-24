@@ -1,813 +1,523 @@
-/* ==========================================================================
-   Group Intelligence Dashboard — application logic
-   ========================================================================== */
-(function () {
-  'use strict';
+import {
+  DAY, HOUR, decodeMembers, describeMember, buildEvents, countChanges, headcountAt,
+  buildPeriod, buildBins, buildRankStats, buildRecruitStats, startOfDay,
+} from './model.js';
+import { lineChart, columnChart, clearCharts } from './charts.js';
 
-  const $  = (s, r = document) => r.querySelector(s);
-  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const el = (tag, cls, html) => {
-    const n = document.createElement(tag);
-    if (cls) n.className = cls;
-    if (html != null) n.innerHTML = html;
-    return n;
-  };
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => (
-    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-  ));
+const $ = (s, root = document) => root.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const num = (n) => Number(n).toLocaleString();
+const plural = (n, one, many = `${one}s`) => `${num(n)} ${n === 1 ? one : many}`;
+const pct = (n, of) => (of ? Math.round((n / of) * 100) : 0);
 
-  /* ---------------------------------------------------------------- format */
+/* ------------------------------------------------------------- formatting */
 
-  const fmt = window.fmt = {
-    num: (n) => (n == null ? '—' : Number(n).toLocaleString()),
-    compact: (n) => {
-      if (n == null) return '—';
-      const a = Math.abs(n);
-      if (a >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
-      if (a >= 1e3) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k';
-      return String(Math.round(n));
-    },
-    dec: (n, d = 1) => (n == null || !isFinite(n) ? '—' : Number(n).toFixed(d)),
-    days: (d) => {
-      if (d == null || !isFinite(d)) return '—';
-      if (d < 1) return `${Math.round(d * 24)}h`;
-      if (d < 60) return `${Math.round(d)}d`;
-      if (d < 730) return `${(d / 30.44).toFixed(1)}mo`;
-      return `${(d / 365.25).toFixed(1)}y`;
-    },
-    dateShort: (t) => new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-    date: (t) => (t == null ? '—' : new Date(t).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })),
-    dateTime: (t) => (t == null ? '—' : new Date(t).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })),
-    ago: (t) => {
-      const s = (Date.now() - t) / 1000;
-      if (s < 60) return 'just now';
-      if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-      if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-      if (s < 2592000) return `${Math.floor(s / 86400)}d ago`;
-      return fmt.date(t);
-    },
-    statusLabel: (s) => ({
-      'on-track': 'On track', due: 'Due', overdue: 'Overdue', stalled: 'Stalled',
-      'top-rank': 'Top rank', 'insufficient-data': 'No data yet',
-    }[s] || s),
-    avatar: (id, size = 48) =>
-      `https://www.roblox.com/headshot-thumbnail/image?userId=${id}&width=${size}&height=${size}&format=png`,
-  };
+const dateFmt = (opts) => {
+  const f = new Intl.DateTimeFormat(undefined, opts);
+  return (t) => f.format(t * 1000);
+};
+const shortDate = dateFmt({ month: 'short', day: 'numeric' });
+const fullDate = dateFmt({ month: 'short', day: 'numeric', year: 'numeric' });
+const weekday = dateFmt({ weekday: 'long', month: 'long', day: 'numeric' });
+const clock = dateFmt({ hour: 'numeric', minute: '2-digit' });
 
-  const AVATAR_FALLBACK =
-    "this.onerror=null;this.src='data:image/svg+xml,\\u003Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22%3E%3Crect width=%2240%22 height=%2240%22 fill=%22%23263049%22/%3E%3Ccircle cx=%2220%22 cy=%2216%22 r=%226%22 fill=%22%235f6a84%22/%3E%3Cpath d=%22M8 38a12 12 0 0124 0z%22 fill=%22%235f6a84%22/%3E%3C/svg%3E'";
+/** One way of writing a length of time, used everywhere. */
+function duration(s) {
+  if (s < HOUR) return 'under an hour';
+  if (s < 2 * DAY) return plural(Math.round(s / HOUR), 'hour');
+  return plural(Math.round(s / DAY), 'day');
+}
+const atLeast = (s, minimum) => (minimum ? `${duration(s).replace(' ', '+ ')}` : duration(s));
 
-  const avatarImg = (id, cls = 'avatar sm') =>
-    `<img class="${cls}" src="${fmt.avatar(id)}" alt="" loading="lazy" decoding="async" onerror="${AVATAR_FALLBACK}">`;
+function ago(t) {
+  const s = Date.now() / 1000 - t;
+  if (s < 90) return 'just now';
+  if (s < HOUR) return `${Math.round(s / 60)} min ago`;
+  return `${duration(s)} ago`;
+}
 
-  /* ----------------------------------------------------------------- state */
+/* ------------------------------------------------------------------- data */
 
-  const S = {
-    meta: null, overview: null, boards: null, events: null, timing: null,
-    members: [],            // decoded row objects
-    roleByTier: new Map(),
-    view: 'overview',
-    shardCache: new Map(),
-    roster: { sort: 'tier', dir: -1, q: '', rank: '', status: '', membership: 'active', rows: [] },
-    eventFilter: '', eventsShown: 60,
-  };
+const db = { status: null, members: [], byId: new Map(), events: [], now: 0, lastVisit: null };
+const roleName = (i) => db.status.roles[i]?.name ?? 'Unknown';
 
-  const COL = {
-    id: 0, u: 1, d: 2, tier: 3, trackedSince: 4, inRankSince: 5, daysInRank: 6,
-    promotions: 7, demotions: 8, velocity: 9, avgDaysPerPromotion: 10,
-    readiness: 11, status: 12, accountCreated: 13, departed: 14, boot: 15,
-    likelyDays: 16, tiersClimbed: 17,
-  };
+async function getJSON(file) {
+  const res = await fetch(`stats/${file}`, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`stats/${file} returned ${res.status}`);
+  return res.json();
+}
 
-  async function getJSON(path) {
-    const res = await fetch(path, { cache: 'no-cache' });
-    if (!res.ok) throw new Error(`${path}: ${res.status}`);
-    return res.json();
+async function load() {
+  const [status, payload] = await Promise.all([getJSON('status.json'), getJSON('members.json')]);
+  db.status = status;
+  db.now = status.checkedAt;
+  const people = decodeMembers(payload);
+  db.members = people.map((m) => describeMember(m, db.now));
+  db.byId = new Map(db.members.map((m) => [m.id, m]));
+  db.events = buildEvents(people);
+}
+
+/* ------------------------------------------------- address bar = the state */
+
+const PAGES = {};
+const PERIODS = [['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['0', 'All time']];
+const PAGE_SIZE = 100;
+let route = { page: 'overview', params: new URLSearchParams() };
+let shown = PAGE_SIZE;
+
+function readRoute() {
+  const [page, query] = location.hash.slice(1).split('?');
+  return { page: PAGES[page] ? page : 'overview', params: new URLSearchParams(query) };
+}
+function hashFor(page, params) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) if (v != null && v !== '') p.set(k, v);
+  return `#${page}${p.size ? `?${p}` : ''}`;
+}
+/** The current address with some settings changed. */
+const here = (patch) => hashFor(route.page, { ...Object.fromEntries(route.params), ...patch });
+const param = (key, fallback = '') => route.params.get(key) ?? fallback;
+const days = () => (PERIODS.some(([v]) => v === param('days')) ? Number(param('days')) : 30);
+
+/* --------------------------------------------------------- shared pieces */
+
+const KINDS = {
+  join: { icon: '+', cls: 'joined', label: 'Joined' },
+  rejoin: { icon: '+', cls: 'joined', label: 'Rejoined' },
+  leave: { icon: '−', cls: 'left', label: 'Left' },
+  promote: { icon: '↑', cls: 'promoted', label: 'Promoted' },
+  demote: { icon: '↓', cls: 'demoted', label: 'Demoted' },
+  rename: { icon: 'Aa', cls: 'renamed', label: 'Renamed' },
+};
+
+const avatar = (m, big) => `<span class="avatar${big ? ' big' : ''}" aria-hidden="true">${esc(m.username[0].toUpperCase())}`
+  + `<img src="https://www.roblox.com/headshot-thumbnail/image?userId=${m.id}&width=${big ? 150 : 48}&height=${big ? 150 : 48}&format=png" alt="" loading="lazy"></span>`;
+
+/** Same heading, same filter order, on every page: search, rank, type, period. */
+function pageHead(title, summary, controls = []) {
+  return `<div class="head"><div><h1>${title}</h1><p id="summary">${summary}</p></div>
+    ${controls.length ? `<div class="controls">${controls.join('')}</div>` : ''}</div>`;
+}
+const searchBox = () => `<input class="field search" type="search" data-param="q" value="${esc(param('q'))}"
+  placeholder="Search names" aria-label="Search names" autocomplete="off" spellcheck="false">`;
+const dropdown = (key, label, options, value = param(key)) => `<select class="field" data-param="${key}" aria-label="${label}">
+  ${options.map(([v, text]) => `<option value="${v}"${String(v) === String(value) ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select>`;
+const rankFilter = () => dropdown('rank', 'Rank', [['', 'All ranks'],
+  ...db.status.roles.map((r, i) => [i, r.name]).reverse()]);
+const periodPicker = () => `<div class="period" role="group" aria-label="Period">${PERIODS.map(([v, text]) => (
+  `<a href="${here({ days: v === '30' ? '' : v, since: '' })}"${!param('since') && Number(v) === days() ? ' aria-current="true"' : ''}>${text}</a>`)).join('')}</div>`;
+
+const matches = (m, q) => !q || [m.username, m.displayName, ...m.names.map((n) => n[1])].some((n) => n.toLowerCase().includes(q));
+const query = () => param('q').trim().toLowerCase();
+
+function eventText(e) {
+  const to = `<b>${esc(roleName(e.to))}</b>`;
+  switch (e.type) {
+    case 'join': return `joined as ${to}`;
+    case 'rejoin': return `came back as ${to}`;
+    case 'leave': return `left, was <b>${esc(roleName(e.from))}</b>`;
+    case 'rename': return `changed name from <b>${esc(e.oldName)}</b>`;
+    default: return `${e.type === 'promote' ? 'promoted' : 'demoted'} to ${to}
+      <span class="dim">from ${esc(roleName(e.from))} after ${atLeast(e.after, e.afterIsMinimum)}</span>`;
   }
-
-  /* ------------------------------------------------------------------ boot */
-
-  async function boot() {
-    let meta;
-    try {
-      meta = await getJSON('data/meta.json');
-    } catch {
-      return showEmpty('Could not load <code>data/meta.json</code>. Has the collector run yet?');
-    }
-    S.meta = meta;
-
-    document.title = `${meta.title} — Group Stats`;
-    $('#site-title').textContent = meta.title;
-    $('#site-subtitle').textContent = meta.subtitle || '';
-
-    if (!meta.ready) return showEmpty(meta.message);
-    if (meta.awaitingRoster) $('#awaiting-banner').classList.remove('hidden');
-
-    const [overview, membersRaw, boards, events, timing] = await Promise.all([
-      getJSON('data/overview.json'),
-      getJSON('data/members.json'),
-      getJSON('data/leaderboards.json'),
-      getJSON('data/events.json'),
-      getJSON('data/timing.json'),
-    ]);
-
-    S.overview = overview;
-    S.boards = boards;
-    S.events = events;
-    S.timing = timing;
-    S.statuses = membersRaw.statuses;
-    S.members = membersRaw.rows;
-    meta.roles.forEach((r) => S.roleByTier.set(r.tier, r));
-
-    $('#main').hidden = false;
-    $('#last-updated').textContent = fmt.ago(meta.generatedAt);
-    $('#foot-stats').innerHTML =
-      `${fmt.num(meta.snapshotCount)} snapshots · ${fmt.num(meta.trackedMembers)} members indexed · ` +
-      `tracking since ${fmt.date(meta.trackingSince)} (${fmt.days(meta.trackedDays)})`;
-
-    wireNav();
-    renderOverview();
-    renderRoster();
-    renderPromotions();
-    renderRanks();
-    renderBoards();
-  }
-
-  function showEmpty(msg) {
-    $('#empty-state').classList.remove('hidden');
-    if (msg) $('#empty-message').innerHTML = msg;
-  }
-
-  function wireNav() {
-    $$('#tabs .tab').forEach((btn) => btn.addEventListener('click', () => go(btn.dataset.view)));
-    $$('[data-goto]').forEach((btn) => btn.addEventListener('click', () => go(btn.dataset.goto)));
-    window.addEventListener('hashchange', () => {
-      const v = location.hash.slice(1);
-      if (v && v !== S.view) go(v, true);
-    });
-    const initial = location.hash.slice(1);
-    if (initial && $(`#view-${initial}`)) go(initial, true);
-  }
-
-  function go(view, skipHash) {
-    if (!$(`#view-${view}`)) return;
-    S.view = view;
-    $$('#tabs .tab').forEach((b) => b.classList.toggle('is-active', b.dataset.view === view));
-    $$('.view').forEach((v) => v.classList.toggle('is-active', v.id === `view-${view}`));
-    if (!skipHash) location.hash = view;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  /* -------------------------------------------------------------- OVERVIEW */
-
-  function renderOverview() {
-    const k = S.overview.kpis;
-
-    const kpis = [
-      { label: 'Group members', value: fmt.num(k.members), sub: `${fmt.num(k.tracked)} individually tracked`, color: 'var(--accent)' },
-      { label: 'Promotions · 30d', value: fmt.num(k.promotions30d), sub: `${fmt.num(k.promotions7d)} in the last 7 days`, color: 'var(--good)' },
-      {
-        label: 'Net growth · 30d',
-        value: (k.netGrowth30d >= 0 ? '+' : '') + fmt.num(k.netGrowth30d),
-        sub: `<span class="up">+${fmt.num(k.joins30d)} joined</span> · <span class="down">−${fmt.num(k.leaves30d)} left</span>`,
-        color: k.netGrowth30d >= 0 ? 'var(--accent-2)' : 'var(--bad)',
-      },
-      { label: 'Median ascension', value: fmt.dec(k.medianVelocity, 2), sub: 'ranks climbed per year', color: 'var(--violet)' },
-      { label: 'Due for promotion', value: fmt.num(k.dueForPromotion), sub: 'past their rank’s median wait', color: 'var(--warn)' },
-      { label: 'Stalled', value: fmt.num(k.stalled), sub: 'beyond the 90th percentile', color: 'var(--bad)' },
-      { label: 'Avg gap', value: fmt.days(k.avgDaysPerPromotion), sub: 'between promotions', color: 'var(--accent-2)' },
-      { label: 'Movement rate', value: `${fmt.dec(k.promotionRate30d, 1)}%`, sub: 'of roster promoted in 30d', color: 'var(--good)' },
-    ];
-
-    $('#kpis').innerHTML = kpis.map((x) => `
-      <div class="kpi" style="--kpi-color:${x.color}">
-        <div class="kpi-label">${x.label}</div>
-        <div class="kpi-value">${x.value}</div>
-        <div class="kpi-sub">${x.sub}</div>
-      </div>`).join('');
-
-    drawGrowth(180);
-    $$('#growth-range button').forEach((b) => b.addEventListener('click', () => {
-      $$('#growth-range button').forEach((o) => o.classList.toggle('is-active', o === b));
-      drawGrowth(Number(b.dataset.days));
-    }));
-
-    // Promotion outlook donut + legend
-    const mix = S.overview.predictionMix.filter((m) => m.count > 0);
-    Charts.mix('chart-mix', mix);
-    const colors = {
-      'on-track': Charts.C.good, due: Charts.C.warn, overdue: Charts.C.hot,
-      stalled: Charts.C.bad, 'top-rank': Charts.C.violet, 'insufficient-data': '#4b5568',
-    };
-    const total = mix.reduce((a, m) => a + m.count, 0) || 1;
-    $('#mix-legend').innerHTML = mix.map((m) => `
-      <span><i style="background:${colors[m.status]}"></i>${fmt.statusLabel(m.status)}
-        <b>${Math.round((m.count / total) * 100)}%</b></span>`).join('');
-
-    renderPyramid();
-    drawActivity();
-    renderFeed();
-    if (S.boards.fastestRisers.length) {
-      renderMiniBoard('#quick-risers', S.boards.fastestRisers.slice(0, 8),
-        (m) => `${fmt.dec(m.v, 2)}`, 'ranks/yr');
-    } else {
-      $('#quick-risers').innerHTML = awaitingNote('Ascension speed needs at least two snapshots showing the same member at different ranks.');
-    }
-  }
-
-  function drawGrowth(days) {
-    let pts = S.overview.growth;
-    if (days > 0) {
-      const cut = Date.now() - days * 86400000;
-      const win = pts.filter((p) => p.t >= cut);
-      if (win.length > 1) pts = win;
-    }
-    // Keep the canvas readable regardless of snapshot density.
-    const MAX = 160;
-    if (pts.length > MAX) {
-      const step = Math.ceil(pts.length / MAX);
-      pts = pts.filter((_, i) => i % step === 0 || i === pts.length - 1);
-    }
-    Charts.growth('chart-growth', pts);
-  }
-
-  /** Ladder roles worth showing: the phantom base role never appears. */
-  function displayRoles(list) {
-    return list.filter((d) => !d.base);
-  }
-
-  function renderPyramid() {
-    const awaiting = S.meta.awaitingRoster;
-    const dist = displayRoles([...S.overview.rankDistribution]).reverse();
-    // Before the first snapshot, fall back to the group API's own headcounts.
-    const countOf = (d) => (awaiting ? (d.apiCount ?? 0) : d.count);
-    const max = Math.max(1, ...dist.map(countOf));
-
-    $('#pyramid').innerHTML = dist.map((d) => {
-      if (d.divider) {
-        return `<div class="pyr-row is-divider" title="Cosmetic spacer role">
-          <div class="pyr-name">${esc(d.name)}</div>
-          <div class="pyr-track"></div>
-          <div class="pyr-num">${fmt.num(countOf(d))}</div>
-        </div>`;
-      }
-      const n = countOf(d);
-      const tip = d.medianTimeToPromote != null
-        ? `${d.name} — median ${fmt.days(d.medianTimeToPromote)} before promotion`
-        : `${d.name} — promotion timing not established yet`;
-      return `<div class="pyr-row" title="${esc(tip)}">
-        <div class="pyr-name">${esc(d.name)}</div>
-        <div class="pyr-track">
-          <div class="pyr-fill" style="width:${(n / max) * 100}%"></div>
-          <div class="pyr-due" style="width:${(d.dueNow / max) * 100}%" title="${d.dueNow} due or overdue"></div>
-        </div>
-        <div class="pyr-num ${awaiting ? 'pyr-est' : ''}">${fmt.num(n)}</div>
-      </div>`;
-    }).join('');
-  }
-
-  function drawActivity() {
-    const c = S.overview.churn;
-    const keys = new Set();
-    ['promotions', 'joins', 'leaves'].forEach((k) => c[k].forEach((p) => keys.add(p.t)));
-    const daysAxis = [...keys].sort((a, b) => a - b).slice(-45);
-    const lookup = (arr) => {
-      const m = new Map(arr.map((p) => [p.t, p.n]));
-      return daysAxis.map((t) => m.get(t) || 0);
-    };
-    Charts.activity('chart-activity', {
-      labels: daysAxis.map((t) => fmt.dateShort(t)),
-      promotions: lookup(c.promotions),
-      joins: lookup(c.joins),
-      leaves: lookup(c.leaves),
-    });
-  }
-
-  function awaitingNote(msg) {
-    return `<p class="muted small" style="padding:18px 2px">${msg}</p>`;
-  }
-
-  function renderFeed() {
-    const rows = S.events.events.slice(0, 40);
-    if (!rows.length) {
-      $('#recent-feed').innerHTML = awaitingNote('No membership changes recorded yet. The collector logs every join, promotion, demotion and departure it observes between snapshots.');
-      return;
-    }
-    $('#recent-feed').innerHTML = rows.map((e) => `
-      <div class="feed-row" data-id="${e.id}">
-        ${avatarImg(e.id)}
-        <div class="feed-txt">
-          <b>${esc(e.u)}</b>
-          ${e.type === 'promote' || e.type === 'demote' || e.type === 'lateral'
-            ? `<br><span class="muted">${esc(e.fromName || '?')}</span><span class="arrow">→</span><span>${esc(e.toName || '?')}</span>`
-            : `<br><span class="muted">${eventPhrase(e)}</span>`}
-        </div>
-        <div style="text-align:right">
-          <span class="pill ${e.type}">${e.type}</span>
-          <div class="feed-time">${fmt.ago(e.t)}</div>
-        </div>
-      </div>`).join('');
-    bindMemberClicks('#recent-feed');
-  }
-
-  function eventPhrase(e) {
-    if (e.type === 'join') return `joined as ${esc(e.toName || 'member')}`;
-    if (e.type === 'leave') return `left from ${esc(e.fromName || 'the group')}`;
-    if (e.type === 'rejoin') return `rejoined as ${esc(e.toName || 'member')}`;
-    if (e.type === 'rename') return `renamed from ${esc(e.from)}`;
-    return '';
-  }
-
-  function renderMiniBoard(sel, list, metric, unit) {
-    $(sel).innerHTML = list.map((m, i) => `
-      <div class="mt-row" data-id="${m.id}">
-        <div class="mt-rank">${i + 1}</div>
-        ${avatarImg(m.id, 'avatar sm')}
-        <div class="mt-name"><b>${esc(m.u)}</b><span>${esc(m.role)}</span></div>
-        <div class="mt-metric">${metric(m)}</div>
-        <div class="mt-unit">${unit}</div>
-      </div>`).join('');
-    bindMemberClicks(sel);
-  }
-
-  function bindMemberClicks(sel) {
-    $$(`${sel} [data-id]`).forEach((n) =>
-      n.addEventListener('click', () => openMember(Number(n.dataset.id))));
-  }
-
-  /* ---------------------------------------------------------------- ROSTER */
-
-  const COLUMNS = [
-    { key: '_idx',        label: '#',        num: false, sortable: false },
-    { key: 'u',           label: 'Member',   num: false },
-    { key: 'tier',        label: 'Rank',     num: false },
-    { key: 'daysInRank',  label: 'In rank',  num: true },
-    { key: 'promotions',  label: 'Promos',   num: true },
-    { key: 'velocity',    label: 'Ranks/yr', num: true },
-    { key: 'likelyDays',  label: 'Next promotion', num: false },
-    { key: 'status',      label: 'Status',   num: false },
-  ];
-
-  function renderRoster() {
-    const sel = $('#filter-rank');
-    S.meta.roles.filter((r) => !r.base).slice().reverse().forEach((r) => {
-      const o = el('option');
-      o.value = r.tier; o.textContent = r.name;
-      sel.appendChild(o);
-    });
-
-    $('#roster-head').innerHTML = COLUMNS.map((c) =>
-      `<div class="th ${c.num ? 'num' : ''}" data-key="${c.key}">${c.label}<span class="caret"></span></div>`).join('');
-
-    $$('#roster-head .th').forEach((th) => {
-      const col = COLUMNS.find((c) => c.key === th.dataset.key);
-      if (col && col.sortable === false) return;
-      th.addEventListener('click', () => {
-        const key = th.dataset.key;
-        if (S.roster.sort === key) S.roster.dir *= -1;
-        else { S.roster.sort = key; S.roster.dir = -1; }
-        applyRoster();
-      });
-    });
-
-    let timer;
-    $('#roster-search').addEventListener('input', (e) => {
-      clearTimeout(timer);
-      timer = setTimeout(() => { S.roster.q = e.target.value.trim().toLowerCase(); applyRoster(); }, 130);
-    });
-    $('#filter-rank').addEventListener('change', (e) => { S.roster.rank = e.target.value; applyRoster(); });
-    $('#filter-status').addEventListener('change', (e) => { S.roster.status = e.target.value; applyRoster(); });
-    $('#filter-membership').addEventListener('change', (e) => { S.roster.membership = e.target.value; applyRoster(); });
-    $('#roster-body').addEventListener('scroll', paintRows, { passive: true });
-
-    applyRoster();
-  }
-
-  function applyRoster() {
-    const { q, rank, status, membership, sort, dir } = S.roster;
-    const statusIdx = status ? S.statuses.indexOf(status) : -2;
-
-    let rows = S.members.filter((r) => {
-      if (membership === 'active' && r[COL.departed]) return false;
-      if (membership === 'departed' && !r[COL.departed]) return false;
-      if (rank !== '' && r[COL.tier] !== Number(rank)) return false;
-      if (status && r[COL.status] !== statusIdx) return false;
-      if (q) {
-        const u = r[COL.u].toLowerCase();
-        const d = r[COL.d] ? String(r[COL.d]).toLowerCase() : '';
-        if (!u.includes(q) && !d.includes(q)) return false;
-      }
-      return true;
-    });
-
-    const idx = COL[sort] ?? COL.tier;
-    const numeric = sort !== 'u';
-    rows.sort((a, b) => {
-      let x = a[idx], y = b[idx];
-      if (numeric) {
-        x = x == null ? -Infinity : x; y = y == null ? -Infinity : y;
-        if (x !== y) return (x - y) * dir;
-        // Deterministic tiebreak keeps scroll position stable across re-sorts.
-        return b[COL.velocity] - a[COL.velocity];
-      }
-      return String(x).localeCompare(String(y)) * dir;
-    });
-
-    S.roster.rows = rows;
-    $('#roster-count').textContent =
-      `${fmt.num(rows.length)} of ${fmt.num(S.members.length)} members`;
-
-    $$('#roster-head .th').forEach((th) => {
-      const on = th.dataset.key === sort;
-      th.classList.toggle('is-sorted', on);
-      th.querySelector('.caret').textContent = on ? (dir === -1 ? '▼' : '▲') : '';
-    });
-
-    $('#roster-spacer').style.height = `${rows.length * 54}px`;
-    $('#roster-body').scrollTop = 0;
-    paintRows();
-  }
-
-  function paintRows() {
-    const body = $('#roster-body');
-    const rows = S.roster.rows;
-    const H = 54;
-    const start = Math.max(0, Math.floor(body.scrollTop / H) - 6);
-    const visible = Math.ceil(body.clientHeight / H) + 12;
-    const slice = rows.slice(start, start + visible);
-
-    const container = $('#roster-rows');
-    container.style.transform = `translateY(${start * H}px)`;
-    container.innerHTML = slice.map((r, i) => rowHTML(r, start + i + 1)).join('');
-    $$('#roster-rows .trow').forEach((n) =>
-      n.addEventListener('click', () => openMember(Number(n.dataset.id))));
-  }
-
-  function rowHTML(r, n) {
-    const role = S.roleByTier.get(r[COL.tier]);
-    const status = S.statuses[r[COL.status]] || 'insufficient-data';
-    const display = r[COL.d] || r[COL.u];
-    const readiness = r[COL.readiness];
-    const likely = r[COL.likelyDays];
-
-    let windowCell;
-    if (status === 'top-rank') {
-      windowCell = '<span class="muted small">Highest rank</span>';
-    } else if (status === 'insufficient-data') {
-      windowCell = '<span class="muted small">Gathering data</span>';
-    } else {
-      const label = likely == null ? '—' : likely <= 0.5 ? 'Due now' : `~${fmt.days(likely)}`;
-      windowCell = `<div><span class="small">${label}</span>
-        <div class="bar-mini"><i style="width:${Math.min(100, readiness ?? 0)}%"></i></div></div>`;
-    }
-
-    return `<div class="trow ${r[COL.departed] ? 'departed' : ''}" data-id="${r[COL.id]}">
-      <div class="cell-idx">${n}</div>
-      <div class="cell-user">
-        ${avatarImg(r[COL.id], 'avatar')}
-        <div><b>${esc(r[COL.u])}</b><span>${esc(display === r[COL.u] ? `#${r[COL.id]}` : display)}</span></div>
-      </div>
-      <div><span class="rolechip">${esc(role ? role.name : '?')}</span></div>
-      <div class="cell-num">${fmt.days(r[COL.daysInRank])}</div>
-      <div class="cell-num">${r[COL.promotions]}</div>
-      <div class="cell-num">${r[COL.velocity] ? fmt.dec(r[COL.velocity], 2) : '—'}</div>
-      <div>${windowCell}</div>
-      <div><span class="status ${status}">${fmt.statusLabel(status)}</span></div>
-    </div>`;
-  }
-
-  /* ------------------------------------------------------------ PROMOTIONS */
-
-  function renderPromotions() {
-    renderHeatmap();
-    renderMatrix();
-    $('#events-total').textContent =
-      `${fmt.num(S.events.total)} recorded changes · showing the most recent ${fmt.num(S.events.events.length)}`;
-    $$('#event-filter button').forEach((b) => b.addEventListener('click', () => {
-      $$('#event-filter button').forEach((o) => o.classList.toggle('is-active', o === b));
-      S.eventFilter = b.dataset.type;
-      S.eventsShown = 60;
-      renderEventLog();
-    }));
-    $('#events-more').addEventListener('click', () => { S.eventsShown += 120; renderEventLog(); });
-    renderEventLog();
-  }
-
-  function renderHeatmap() {
-    const { grid, max } = S.overview.heatmap;
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    let html = '<div></div>';
-    for (let h = 0; h < 24; h++) html += `<div class="hm-hour">${h % 3 === 0 ? h : ''}</div>`;
-    for (let d = 0; d < 7; d++) {
-      html += `<div class="hm-label">${dayNames[d]}</div>`;
-      for (let h = 0; h < 24; h++) {
-        const v = grid[d][h];
-        const a = max ? Math.pow(v / max, 0.6) : 0;
-        const bg = v === 0 ? 'var(--surface-2)' : `rgba(109,140,255,${0.12 + a * 0.85})`;
-        html += `<div class="hm-cell" style="background:${bg}" title="${dayNames[d]} ${h}:00 UTC — ${v} promotion${v === 1 ? '' : 's'}"></div>`;
-      }
-    }
-    $('#heatmap').innerHTML = html;
-  }
-
-  function renderMatrix() {
-    const { matrix, max } = S.overview.transitions;
-    const roles = S.meta.roles;
-    const active = roles.filter((_, i) => matrix[i].some((v) => v > 0) || matrix.some((r) => r[i] > 0));
-    if (!active.length) { $('#matrix').innerHTML = '<p class="muted small">No transitions recorded yet.</p>'; return; }
-
-    let html = '<table><thead><tr><th></th>';
-    active.forEach((r) => (html += `<th>${esc(r.name)}</th>`));
-    html += '</tr></thead><tbody>';
-    active.forEach((from) => {
-      html += `<tr><th>${esc(from.name)}</th>`;
-      active.forEach((to) => {
-        const v = matrix[from.tier][to.tier];
-        const a = max ? Math.pow(v / max, 0.55) : 0;
-        const up = to.tier > from.tier;
-        const bg = v === 0 ? 'var(--surface-2)'
-          : up ? `rgba(52,211,153,${0.14 + a * 0.8})` : `rgba(248,113,113,${0.14 + a * 0.8})`;
-        html += `<td style="background:${bg};color:${v ? '#fff' : 'var(--faint)'}"
-          title="${esc(from.name)} → ${esc(to.name)}: ${v}">${v || ''}</td>`;
-      });
-      html += '</tr>';
-    });
-    $('#matrix').innerHTML = html + '</tbody></table>';
-  }
-
-  function renderEventLog() {
-    const list = (S.eventFilter ? S.events.events.filter((e) => e.type === S.eventFilter) : S.events.events)
-      .slice(0, S.eventsShown);
-
-    $('#event-log').innerHTML = list.map((e) => `
-      <div class="ev-row" data-id="${e.id}">
-        ${avatarImg(e.id)}
-        <span class="pill ${e.type}">${e.type}</span>
-        <div class="ev-move"><b>${esc(e.u)}</b>
-          ${e.fromName || e.toName ? `<br><span class="muted small">${esc(e.fromName || '—')}<span class="arrow">→</span>${esc(e.toName || '—')}</span>` : ''}
-        </div>
-        <div class="ev-held">${e.held != null ? `held ${fmt.days(e.held)}` : ''}</div>
-        <div class="ev-time">${fmt.dateTime(e.t)}</div>
-      </div>`).join('') || '<p class="muted small">Nothing recorded for this filter yet.</p>';
-
-    bindMemberClicks('#event-log');
-    const totalMatching = S.eventFilter
-      ? S.events.events.filter((e) => e.type === S.eventFilter).length
-      : S.events.events.length;
-    $('#events-more').style.display = list.length >= totalMatching ? 'none' : 'block';
-  }
-
-  /* ----------------------------------------------------------------- RANKS */
-
-  function renderRanks() {
-    const dist = displayRoles([...S.overview.rankDistribution]).filter((d) => !d.divider).reverse();
-    const scaleMax = Math.max(30, ...dist.map((d) => d.p75TimeToPromote || 0));
-
-    $('#rank-cards').innerHTML = dist.map((d) => {
-      const has = d.samples > 0 && d.p50TimeToPromote != null;
-      const pos = (v) => `${Math.min(100, ((v || 0) / scaleMax) * 100)}%`;
-      return `
-      <div class="rank-card">
-        <div class="rc-head"><h3>${esc(d.name)}</h3><span class="rc-tier">rank ${d.rank}</span></div>
-        <div class="rc-count"><b>${fmt.num(S.meta.awaitingRoster ? (d.apiCount ?? 0) : d.count)}</b> members · <b>${fmt.num(d.dueNow)}</b> due or overdue</div>
-
-        ${has ? `
-          <div class="rc-range">
-            <div class="rc-axis"></div>
-            <div class="rc-iqr" style="left:${pos(d.p25TimeToPromote)};width:${Math.max(2, ((d.p75TimeToPromote - d.p25TimeToPromote) / scaleMax) * 100)}%"></div>
-            <div class="rc-med" style="left:${pos(d.p50TimeToPromote)}"></div>
-          </div>
-          <div class="rc-scale"><span>0</span><span>${fmt.days(scaleMax)}</span></div>
-          <div class="rc-stats">
-            <div class="rc-stat"><b>${fmt.days(d.p50TimeToPromote)}</b><span>median wait</span></div>
-            <div class="rc-stat"><b>${fmt.days(d.medianDaysInRank)}</b><span>held now</span></div>
-            <div class="rc-stat"><b>${fmt.num(d.throughput90d)}</b><span>promoted 90d</span></div>
-          </div>
-          ${d.censoredFallback ? '<div class="rc-thin">Estimated from partially observed spells — treat as a ceiling.</div>' : ''}
-        ` : `
-          <div class="rc-stats">
-            <div class="rc-stat"><b>—</b><span>median wait</span></div>
-            <div class="rc-stat"><b>${fmt.days(d.medianDaysInRank)}</b><span>held now</span></div>
-            <div class="rc-stat"><b>${fmt.num(d.throughput90d)}</b><span>promoted 90d</span></div>
-          </div>
-          <div class="rc-thin">No completed promotions observed from this rank yet.</div>
-        `}
-      </div>`;
-    }).join('');
-  }
-
-  /* ------------------------------------------------------------ LEADERBOARDS */
-
-  function renderBoards() {
-    const defs = [
-      { key: 'fastestRisers', title: 'Fastest ascension', note: 'Ranks climbed per year', metric: (m) => fmt.dec(m.v, 2), unit: 'r/yr' },
-      { key: 'dueNext', title: 'Up next', note: 'Closest to their predicted promotion window', metric: (m) => (m.ld <= 0.5 ? 'now' : fmt.days(m.ld)), unit: '' },
-      { key: 'mostPromotions', title: 'Most promotions', note: 'Total rank increases observed', metric: (m) => m.p, unit: 'promos' },
-      { key: 'quickestSinglePromotion', title: 'Quickest single jump', note: 'Shortest observed time at a rank before moving up', metric: (m) => fmt.days(m.fast), unit: '' },
-      { key: 'mostStalled', title: 'Longest stalled', note: 'Past the 90th percentile for their rank', metric: (m) => fmt.days(m.dir), unit: 'in rank' },
-      { key: 'longestTenured', title: 'Longest tracked', note: 'Present since the earliest snapshots', metric: (m) => fmt.days(m.td), unit: '' },
-      { key: 'highestRanked', title: 'Command', note: 'Highest ranks in the group', metric: (m) => m.role, unit: '' },
-      { key: 'oldestAccounts', title: 'Oldest accounts', note: 'Roblox account creation date', metric: (m) => new Date(m.acct).getFullYear(), unit: '' },
-    ];
-
-    $('#boards').innerHTML = defs.map((d) => {
-      const list = S.boards[d.key] || [];
-      if (!list.length) return '';
-      return `<div class="board">
-        <h3>${d.title}</h3><p>${d.note}</p>
-        <div class="minitable" id="board-${d.key}"></div>
-      </div>`;
-    }).join('');
-
-    defs.forEach((d) => {
-      const list = S.boards[d.key] || [];
-      if (!list.length) return;
-      renderMiniBoard(`#board-${d.key}`, list.slice(0, 12), d.metric, d.unit);
-    });
-  }
-
-  /* ---------------------------------------------------------------- DRAWER */
-
-  async function loadShard(id) {
-    const shard = id % (S.meta.shards || 64);
-    if (!S.shardCache.has(shard)) {
-      S.shardCache.set(shard, getJSON(`data/members/${shard}.json`).catch(() => ({})));
-    }
-    const data = await S.shardCache.get(shard);
-    return data[id] || null;
-  }
-
-  async function openMember(id) {
-    const scrim = $('#drawer-scrim');
-    const drawer = $('#drawer');
-    scrim.hidden = false; drawer.hidden = false;
-    document.body.style.overflow = 'hidden';
-    $('#drawer-body').innerHTML = '<p class="muted" style="padding:40px 0">Loading…</p>';
-
-    const m = await loadShard(id);
-    if (!m) {
-      $('#drawer-body').innerHTML = '<p class="muted" style="padding:40px 0">No detail on record for this member.</p>';
-      return;
-    }
-    $('#drawer-body').innerHTML = drawerHTML(id, m);
-  }
-
-  function closeDrawer() {
-    $('#drawer-scrim').hidden = true;
-    $('#drawer').hidden = true;
-    document.body.style.overflow = '';
-  }
-
-  function drawerHTML(id, m) {
-    const p = m.prediction;
-    const status = p ? p.status : 'insufficient-data';
-
-    const stats = [
-      ['Promotions', m.promotions],
-      ['Ranks climbed', m.tiersClimbed],
-      ['Demotions', m.demotions],
-      ['Ranks / year', m.velocity ? fmt.dec(m.velocity, 2) : '—'],
-      ['Avg gap', fmt.days(m.avgDaysPerPromotion)],
-      ['Fastest jump', fmt.days(m.fastestPromotionDays)],
-      ['In rank', fmt.days(m.daysInRank)],
-      ['Longest stall', fmt.days(m.longestStallDays)],
-      ['Tracked', fmt.days(m.trackedDays)],
-    ];
-
-    return `
-      <div class="dr-head">
-        <img class="avatar lg" src="${fmt.avatar(id, 150)}" alt="" onerror="${AVATAR_FALLBACK}">
-        <div>
-          <h2>${esc(m.u)}</h2>
-          <div class="sub">${esc(m.d !== m.u ? m.d : `User ID ${id}`)}</div>
-          <div class="dr-badges">
-            <span class="rolechip">${esc(m.role)}</span>
-            <span class="status ${status}">${fmt.statusLabel(status)}</span>
-            ${m.departed ? '<span class="pill leave">departed</span>' : ''}
-            ${m.boot ? '<span class="pill rename">pre-existing</span>' : ''}
-          </div>
-        </div>
-      </div>
-
-      ${predictionHTML(m, p)}
-
-      <div class="dr-section">
-        <h3>Record</h3>
-        <div class="dr-stats">
-          ${stats.map(([k, v]) => `<div class="dr-stat"><b>${v ?? '—'}</b><span>${k}</span></div>`).join('')}
-        </div>
-      </div>
-
-      <div class="dr-section">
-        <h3>Ascension timeline</h3>
-        <div class="timeline">
-          ${[...m.history].reverse().map((h, i, arr) => {
-            const role = S.roleByTier.get(h[0]);
-            const isCurrent = i === 0 && !m.departed;
-            return `<div class="tl-item ${isCurrent ? 'current' : ''}">
-              <div class="tl-marker"><div class="tl-dot"></div><div class="tl-line"></div></div>
-              <div class="tl-body">
-                <div class="tl-role">${esc(role ? role.name : `Tier ${h[0]}`)}</div>
-                <div class="tl-meta">${fmt.date(h[1])} ${h[2] ? `→ ${fmt.date(h[2])}` : '→ present'}</div>
-                <div class="tl-dur">${fmt.days(h[3])}${h[2] ? '' : ' so far'}
-                  ${h[4] ? ' <span class="tl-censored">· start not observed</span>' : ''}</div>
-              </div>
-            </div>`;
-          }).join('')}
-        </div>
-      </div>
-
-      <div class="dr-section">
-        <h3>Account</h3>
-        <div class="dr-stats">
-          <div class="dr-stat"><b>${m.accountCreated ? new Date(m.accountCreated).getFullYear() : '—'}</b><span>joined Roblox</span></div>
-          <div class="dr-stat"><b>${fmt.days(m.accountCreated ? (Date.now() - m.accountCreated) / 86400000 : null)}</b><span>account age</span></div>
-          <div class="dr-stat"><b>${m.nameChanges}</b><span>renames</span></div>
-        </div>
-        <p class="dr-note">
-          ${m.boot
-            ? 'This member was already in the group when tracking began, so their first spell has no observed start and their tenure here is a lower bound.'
-            : `First observed joining on ${fmt.date(m.trackedSince)}.`}
-        </p>
-        <a class="btn-roblox" href="https://www.roblox.com/users/${id}/profile" target="_blank" rel="noopener">
-          Open Roblox profile ↗
-        </a>
-      </div>`;
-  }
-
-  function predictionHTML(m, p) {
-    if (!p) return '';
-    if (p.status === 'top-rank') {
-      return `<div class="dr-section"><h3>Promotion outlook</h3>
-        <div class="window"><div class="window-top"><b>At the highest rank</b>
-        <span class="status top-rank">Top rank</span></div>
-        <p class="muted small">No further ascension to predict.</p></div></div>`;
-    }
-    if (p.status === 'insufficient-data') {
-      return `<div class="dr-section"><h3>Promotion outlook</h3>
-        <div class="window"><div class="window-top"><b>Not enough history</b>
-        <span class="status insufficient-data">Gathering data</span></div>
-        <p class="muted small">Only ${p.samples || 0} completed promotion${p.samples === 1 ? '' : 's'} observed from this rank.
-        A few more snapshots and a window will appear here.</p></div></div>`;
-    }
-
-    // Scale the bar so "now" sits sensibly relative to the predicted range.
-    const span = Math.max(p.latestDays + p.served, p.served * 1.2, 1);
-    const pct = (v) => `${Math.max(0, Math.min(100, (v / span) * 100))}%`;
-    const startPct = pct(p.served + p.earliestDays);
-    const widthPct = `${Math.max(2, ((p.latestDays - p.earliestDays) / span) * 100)}%`;
-
-    const headline = p.likelyDays <= 0.5
-      ? 'Due now'
-      : `~${fmt.days(p.likelyDays)} away`;
-
-    return `<div class="dr-section">
-      <h3>Promotion outlook</h3>
-      <div class="window">
-        <div class="window-top">
-          <b>${headline}</b>
-          <span class="status ${p.status}">${fmt.statusLabel(p.status)}</span>
-        </div>
-
-        <div class="wbar">
-          <div class="wbar-track"></div>
-          <div class="wbar-range" style="left:${startPct};width:${widthPct}"></div>
-          <div class="wbar-now" style="left:${pct(p.served)}"></div>
-        </div>
-        <div class="wlabels">
-          <span>${p.earliestDays <= 0.5 ? 'now' : fmt.date(p.earliestAt)}</span>
-          <span>likely ${p.likelyDays <= 0.5 ? 'now' : fmt.date(p.likelyAt)}</span>
-          <span>${fmt.date(p.latestAt)}</span>
-        </div>
-
-        <div class="readiness">
-          <div class="small muted">Served <b style="color:var(--text)">${fmt.days(p.served)}</b> at this rank —
-            longer than <b style="color:var(--text)">${fmt.dec(p.readiness, 0)}%</b> of the ${fmt.num(p.samples)} members
-            promoted out of it. Cohort median is ${fmt.days(p.cohortMedian)}.</div>
-          <div class="readiness-bar"><i style="width:${Math.min(100, p.readiness || 0)}%"></i></div>
-        </div>
-
-        <p class="dr-note">
-          ${p.usedPersonalCadence
-            ? 'Blends this member’s own promotion cadence with the cohort curve for their rank.'
-            : 'Based on the cohort curve for their rank; not enough personal history to weight their own pace yet.'}
-          Predictions describe observed patterns, not group policy.
-        </p>
-      </div>
-    </div>`;
-  }
-
-  $('#drawer-close').addEventListener('click', closeDrawer);
-  $('#drawer-scrim').addEventListener('click', closeDrawer);
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !$('#drawer').hidden) closeDrawer();
-    if (e.key === '/' && document.activeElement.tagName !== 'INPUT') {
-      e.preventDefault(); go('roster'); $('#roster-search').focus();
-    }
+}
+const eventRow = (e, withDate) => `<li><a class="event" href="${here({ who: e.id })}">
+  <span class="badge ${KINDS[e.type].cls}" title="${KINDS[e.type].label}">${KINDS[e.type].icon}</span>
+  ${avatar(e.member)}
+  <span class="what"><strong>${esc(e.member.username)}</strong> ${eventText(e)}</span>
+  <time datetime="${new Date(e.t * 1000).toISOString()}">${withDate ? `${shortDate(e.t)}, ` : ''}${clock(e.t)}</time></a></li>`;
+
+const more = (total) => (total > shown
+  ? `<button class="more" type="button" id="more">Show ${num(Math.min(PAGE_SIZE, total - shown))} more of ${num(total - shown)}</button>` : '');
+
+function changeSummary(n) {
+  const parts = [[n.joined, 'joined'], [n.left, 'left'], [n.promoted, 'promoted'], [n.demoted, 'demoted']]
+    .filter(([c]) => c).map(([c, word]) => `${num(c)} ${word}`);
+  return parts.join(', ') || 'no changes';
+}
+
+/* --------------------------------------------------------------- overview */
+
+PAGES.overview = () => {
+  const { now, events, members, status } = db;
+  const period = buildPeriod(days(), now, status.trackingSince);
+  const n = countChanges(events, period.from);
+  const was = period.previous && countChanges(events, period.previous.from, period.previous.to);
+  const people = members.filter((m) => m.present).length;
+  const growth = people - headcountAt(members, [period.from - 1])[0];
+  const started = !days();
+  const span = started ? `since ${shortDate(status.trackingSince)}` : `in the last ${days()} days`;
+
+  const bins = buildBins(period).map((b, i, all) => {
+    const c = countChanges(events, b.from, i === all.length - 1 ? Infinity : b.to);
+    const lastDay = startOfDay(b.to - 1);
+    const long = b.days === 1 ? weekday(b.from) : `${shortDate(b.from)} to ${shortDate(lastDay)}`;
+    return { short: shortDate(b.from), long, values: c };
   });
+  const each = period.days > 45 ? 'week' : 'day';
 
-  boot().catch((err) => {
-    console.error(err);
-    showEmpty(`Something went wrong loading the dashboard: <code>${esc(err.message)}</code>`);
+  const steps = Math.min(160, Math.max(24, period.days * 4));
+  const start = started ? status.trackingSince : period.from;
+  const times = Array.from({ length: steps + 1 }, (_, i) => start + ((now - start) * i) / steps);
+  const line = headcountAt(members, times).map((value, i) => ({
+    value, short: shortDate(times[i]), long: `${shortDate(times[i])}, ${clock(times[i])}`,
+  }));
+
+  const tile = (label, value, cls, type) => {
+    const key = label.toLowerCase();
+    const note = was ? `${num(was[key])} in the ${days()} days before` : span;
+    return `<a class="tile" href="${hashFor('activity', { type, days: param('days') })}">
+      <span class="tile-label"><i class="key ${cls}"></i>${label}</span><b>${num(value)}</b><span class="dim">${note}</span></a>`;
+  };
+
+  const ranks = buildRankStats(members, status.roles, now, period.from);
+  const biggest = Math.max(...ranks.map((r) => r.people));
+  const sinceVisit = db.lastVisit && countChanges(events, db.lastVisit);
+  const news = sinceVisit && Object.values(sinceVisit).some(Boolean);
+
+  return {
+    html: `
+    ${pageHead('Overview', `What changed ${span}.`, [periodPicker()])}
+    ${news ? `<a class="since" href="${hashFor('activity', { since: Math.floor(db.lastVisit) })}">
+      <b>Since your last visit ${ago(db.lastVisit)}:</b> ${changeSummary(sinceVisit)} <span class="go">See them</span></a>` : ''}
+    <div class="tiles">
+      <a class="tile" href="${hashFor('members', {})}"><span class="tile-label">Members now</span><b>${num(people)}</b>
+        <span class="dim">${growth >= 0 ? '+' : '−'}${num(Math.abs(growth))} ${span}</span></a>
+      ${tile('Joined', n.joined, 'joined', 'join')}
+      ${tile('Left', n.left, 'left', 'leave')}
+      ${tile('Promoted', n.promoted, 'promoted', 'promote')}
+      ${tile('Demoted', n.demoted, 'demoted', 'demote')}
+    </div>
+    <div class="grid">
+      <section class="card wide"><h2>Members over time</h2><div class="chart" id="c-heads"></div></section>
+      <section class="card"><h2>Members in each rank</h2>
+        <ul class="bars">${ranks.slice().reverse().map((r) => `<li><a href="${hashFor('members', { rank: r.index })}">
+          <span>${esc(r.role.name)}</span><span class="track">${r.people ? `<i style="width:${(r.people / biggest) * 100}%"></i>` : ''}</span><b>${num(r.people)}</b></a></li>`).join('')}</ul></section>
+      <section class="card half"><h2>Joined and left each ${each}</h2>
+        <p class="legend"><span><i class="key joined"></i>Joined</span><span><i class="key left"></i>Left</span></p>
+        <div class="chart" id="c-flow"></div></section>
+      <section class="card half"><h2>Promotions each ${each}</h2>
+        <div class="chart" id="c-promos"></div></section>
+      <section class="card full"><div class="card-head"><h2>Latest changes</h2><a class="go" href="${hashFor('activity', { days: param('days') })}">All activity</a></div>
+        <ul class="events">${events.filter((e) => e.type !== 'rename').slice(0, 10).map((e) => eventRow(e, true)).join('')}</ul></section>
+    </div>`,
+    after() {
+      lineChart($('#c-heads'), {
+        points: line, unit: 'members', label: `Members went from ${num(line[0].value)} to ${num(people)} ${span}.`,
+      });
+      columnChart($('#c-flow'), {
+        bins, label: `${num(n.joined)} joined and ${num(n.left)} left ${span}.`,
+        series: [{ key: 'joined', label: 'joined', cls: 'joined' }, { key: 'left', label: 'left', cls: 'left', down: true }],
+      });
+      columnChart($('#c-promos'), {
+        bins, label: `${num(n.promoted)} promotions ${span}.`,
+        series: [{ key: 'promoted', label: 'promoted', cls: 'promoted' }],
+      });
+    },
+  };
+};
+
+/* --------------------------------------------------------------- activity */
+
+const TYPES = {
+  join: ['join', 'rejoin'], leave: ['leave'], promote: ['promote'], demote: ['demote'], rename: ['rename'],
+};
+
+PAGES.activity = () => {
+  const type = TYPES[param('type')] ? param('type') : '';
+  const rank = param('rank');
+  const since = Number(param('since')) || null;
+  const from = since ?? buildPeriod(days(), db.now, db.status.trackingSince).from;
+  const list = db.events.filter((e) => e.t >= from
+    && (!type || TYPES[type].includes(e.type))
+    && (rank === '' || e.from === Number(rank) || e.to === Number(rank))
+    && matches(e.member, query()));
+
+  const groups = new Map();
+  for (const e of list.slice(0, shown)) {
+    const day = startOfDay(e.t);
+    if (!groups.has(day)) groups.set(day, []);
+    groups.get(day).push(e);
+  }
+  const span = since ? `since your last visit (${shortDate(since)}, ${clock(since)})`
+    : days() ? `in the last ${days()} days` : `since ${shortDate(db.status.trackingSince)}`;
+
+  return {
+    html: `
+    ${pageHead('Activity', `${plural(list.length, 'change')} ${span}.`, [
+      searchBox(), rankFilter(),
+      dropdown('type', 'Type of change', [['', 'All changes'], ['join', 'Joined'], ['leave', 'Left'], ['promote', 'Promoted'], ['demote', 'Demoted'], ['rename', 'Name changes']], type),
+      periodPicker(),
+    ])}
+    <div id="results">${[...groups].map(([day, items]) => `<section class="card day">
+      <h2>${weekday(day)}</h2><ul class="events">${items.map((e) => eventRow(e)).join('')}</ul></section>`).join('')
+      || empty('No changes match these filters.')}
+    ${more(list.length)}</div>`,
+  };
+};
+
+const empty = (text) => `<div class="card empty"><p>${text}</p><a class="go" href="#${route.page}">Clear filters</a></div>`;
+
+/* ---------------------------------------------------------------- members */
+
+const SORTS = {
+  rank: ['Highest rank', (a, b) => b.role - a.role || a.roleSince - b.roleSince],
+  longest: ['Longest in rank', (a, b) => a.roleSince - b.roleSince || b.role - a.role],
+  shortest: ['Newest in rank', (a, b) => b.roleSince - a.roleSince || b.role - a.role],
+  joined: ['Newest members', (a, b) => b.joined - a.joined || b.role - a.role],
+  promotions: ['Most promotions', (a, b) => b.promotions - a.promotions || b.role - a.role],
+  name: ['Name', (a, b) => a.username.localeCompare(b.username)],
+};
+const COLUMNS = [['Member', 'name'], ['Rank', 'rank'], ['Time in rank', 'longest'], ['Joined', 'joined'], ['Promotions', 'promotions']];
+
+const joinedText = (m) => (m.joinedIsMinimum ? `Before ${fullDate(m.joined)}` : fullDate(m.joined));
+
+PAGES.members = () => {
+  const sort = SORTS[param('sort')] ? param('sort') : 'rank';
+  const rank = param('rank');
+  const list = db.members
+    .filter((m) => m.present && (rank === '' || m.role === Number(rank)) && matches(m, query()))
+    .sort((a, b) => SORTS[sort][1](a, b) || a.username.localeCompare(b.username));
+
+  return {
+    html: `
+    ${pageHead('Members', `${plural(list.length, 'member')}${rank === '' ? '' : ` at ${esc(roleName(Number(rank)))}`}.`, [
+      searchBox(), rankFilter(),
+      dropdown('sort', 'Sort by', Object.entries(SORTS).map(([k, [label]]) => [k, `Sort: ${label}`]), sort),
+    ])}
+    <div id="results">${list.length ? `<div class="card table"><table>
+      <thead><tr>${COLUMNS.map(([label, key]) => {
+        const on = key === sort || (key === 'longest' && sort === 'shortest');
+        const order = { name: 'ascending', shortest: 'ascending' }[sort] || 'descending';
+        return `<th scope="col"${on ? ` aria-sort="${order}"` : ''}><a href="${here({ sort: key })}">${label}</a></th>`;
+      }).join('')}</tr></thead>
+      <tbody>${list.slice(0, shown).map((m) => `<tr data-href="${here({ who: m.id })}">
+        <td><a class="person" href="${here({ who: m.id })}">${avatar(m)}<span><strong>${esc(m.username)}</strong>
+          ${m.displayName !== m.username ? `<span class="dim">${esc(m.displayName)}</span>` : ''}</span></a></td>
+        <td>${esc(roleName(m.role))}</td>
+        <td class="n">${atLeast(m.timeInRole, m.roleSinceIsMinimum)}</td>
+        <td class="n">${joinedText(m)}</td>
+        <td class="n">${m.promotions}</td></tr>`).join('')}</tbody></table></div>` : empty('Nobody matches these filters.')}
+    ${more(list.length)}</div>`,
+  };
+};
+
+/* ------------------------------------------------------------------ ranks */
+
+/** Percentages of fewer people than this would mislead. */
+const ENOUGH_PEOPLE = 10;
+
+PAGES.ranks = () => {
+  const { now, status, members } = db;
+  const ranks = buildRankStats(members, status.roles, now, buildPeriod(30, now, status.trackingSince).from);
+  const longest = Math.max(1, ...ranks.map((r) => r.slowWait || 0));
+  const recruits = buildRecruitStats(members, status.roles, now);
+  const steps = recruits.reached.map((count, i) => ({ count, i })).filter((s) => s.count && status.roles[s.i].name !== 'No rank');
+
+  const wait = (r) => {
+    if (r.typicalWait == null) return '<span class="dim">Too few promotions to say</span>';
+    return `<span class="wait"><b>${duration(r.typicalWait)}</b>
+      <span class="range"><i style="left:${(r.quickWait / longest) * 100}%;width:${Math.max(1.5, ((r.slowWait - r.quickWait) / longest) * 100)}%"></i></span>
+      <span class="dim">most ${Math.round(r.quickWait / DAY) || 'under 1'} to ${duration(r.slowWait)}</span></span>`;
+  };
+  const outcome = (r) => {
+    if (r.seen < ENOUGH_PEOPLE) return '<span class="dim">Too few people to say</span>';
+    const parts = [['promoted', r.up, 'promoted'], ['demoted', r.down, 'demoted'], ['left', r.left, 'left the group'], ['still', r.still, 'still there']].filter((p) => p[1]);
+    return `<span class="split" aria-hidden="true">${parts.map(([cls, n, label]) => `<i class="${cls}" style="flex:${n}" title="${n} ${label}"></i>`).join('')}</span>
+      <span class="dim">${[[r.up, 'promoted'], [r.down, 'demoted'], [r.left, 'left']].filter(([n]) => n).map(([n, word]) => `${pct(n, r.seen) || '<1'}% ${word}`).join(', ')}</span>`;
+  };
+
+  return {
+    html: `
+    ${pageHead('Ranks', 'How long each rank takes, and what happens to the people in it.')}
+    <div class="card table ranks"><table>
+      <thead><tr><th scope="col">Rank</th><th scope="col">Members</th><th scope="col">Promoted out, last 30 days</th>
+        <th scope="col">Typical wait for promotion</th><th scope="col">What became of people who got here</th></tr></thead>
+      <tbody>${ranks.slice().reverse().map((r) => `<tr data-href="${hashFor('members', { rank: r.index })}">
+        <td><a href="${hashFor('members', { rank: r.index })}"><strong>${esc(r.role.name)}</strong></a></td>
+        <td class="n" data-label="Members">${num(r.people)}</td>
+        <td class="n" data-label="Promoted out">${num(r.promotedRecently)}</td>
+        <td data-label="Typical wait"${r.typicalWait == null ? ' class="few"' : ''}>${wait(r)}</td>
+        <td data-label="Outcome"${r.seen < ENOUGH_PEOPLE ? ' class="few"' : ''}>${outcome(r)}</td></tr>`).join('')}</tbody></table>
+      <p class="legend foot-legend"><span><i class="key promoted"></i>Promoted</span><span><i class="key demoted"></i>Demoted</span>
+        <span><i class="key left"></i>Left the group</span><span><i class="key still"></i>Still there</span></p></div>
+    <p class="note">Waits and outcomes cover everyone seen arriving in a rank since ${fullDate(status.trackingSince)}.
+      The typical wait counts only people who were promoted: half waited less, half waited longer.</p>
+    <section class="card"><h2>How far new recruits get</h2>
+      <p class="dim">Of the ${num(recruits.total)} people who joined at least ${recruits.days} days ago,
+        ${pct(recruits.promoted, recruits.total)}% were promoted within ${recruits.days} days, ${pct(recruits.left, recruits.total)}% left
+        and ${pct(recruits.waiting, recruits.total)}% were still waiting. This is the highest rank they have reached so far.</p>
+      <ul class="bars roomy">${steps.map((s) => `<li><div><span>${s.i === steps[0].i ? 'Joined' : `${esc(roleName(s.i))} or higher`}</span>
+        <span class="track"><i style="width:${(s.count / recruits.total) * 100}%"></i></span>
+        <b>${num(s.count)} <span class="dim">${pct(s.count, recruits.total) || '<1'}%</span></b></div></li>`).join('')}</ul></section>`,
+  };
+};
+
+/* ---------------------------------------------------------------- profile */
+
+function profileHTML(m) {
+  const typical = m.present && buildRankStats(db.members, db.status.roles, db.now)[m.role].typicalWait;
+  const facts = [
+    m.present
+      ? ['In this rank', `${atLeast(m.timeInRole, m.roleSinceIsMinimum)}`, m.roleSinceIsMinimum ? `since before ${fullDate(m.roleSince)}` : `since ${fullDate(m.roleSince)}`]
+      : ['Left', m.leftAt ? fullDate(m.leftAt) : 'Moved out of the department', ''],
+    ['Joined', joinedText(m), ''],
+    ['Promotions', num(m.promotions), m.demotions ? plural(m.demotions, 'demotion') : ''],
+    typical ? ['Typical wait at this rank', duration(typical), 'for people who got promoted'] : null,
+  ].filter(Boolean);
+
+  const history = m.history.map(([t, role], i) => {
+    const next = m.history[i + 1];
+    if (role < 0) return `<li class="gone"><strong>${role === -1 ? 'Left the group' : 'Moved out of the department'}</strong><span class="dim">${fullDate(t)}</span></li>`;
+    const minimum = i === 0 && m.preexisting;
+    return `<li><strong>${esc(roleName(role))}</strong><span class="dim">${minimum ? 'Before ' : ''}${fullDate(t)}${next ? ` to ${fullDate(next[0])}` : ' to now'},
+      ${atLeast((next ? next[0] : db.now) - t, minimum)}</span></li>`;
+  }).reverse();
+
+  return `<form method="dialog"><button class="close" aria-label="Close">×</button></form>
+    <header>${avatar(m, true)}<div><h2 id="profile-name">${esc(m.username)}</h2>
+      ${m.displayName !== m.username ? `<p class="dim">${esc(m.displayName)}</p>` : ''}
+      <p>${m.present ? '' : 'Was '}${esc(roleName(m.role))}</p></div></header>
+    <dl>${facts.map(([k, v, note]) => `<div><dt>${k}</dt><dd>${v}${note ? `<span class="dim">${note}</span>` : ''}</dd></div>`).join('')}</dl>
+    <h3>Rank history</h3><ol class="history">${history.join('')}</ol>
+    ${m.names.length ? `<h3>Earlier names</h3><ul class="plain">${m.names.slice().reverse().map(([t, n]) => `<li>${esc(n)} <span class="dim">until ${fullDate(t)}</span></li>`).join('')}</ul>` : ''}
+    <a class="button" href="https://www.roblox.com/users/${m.id}/profile" target="_blank" rel="noopener">Open Roblox profile</a>`;
+}
+
+function syncProfile() {
+  const box = $('#profile');
+  const m = db.byId.get(Number(param('who')));
+  if (!m) { if (box.open) box.close(); return; }
+  box.innerHTML = profileHTML(m);
+  box.scrollTop = 0;
+  if (!box.open) box.showModal();
+}
+
+/* -------------------------------------------------------------- rendering */
+
+let drawn = '';
+/** Everything in the address except whose profile is open. */
+const viewKey = () => here({ who: '' });
+
+function render({ keepFocus } = {}) {
+  const page = PAGES[route.page]();
+  const active = keepFocus && document.activeElement?.dataset?.param;
+  if (active === 'q' && $('#results')) {
+    // While someone types, replace the results and leave the search box alone.
+    const next = document.createElement('div');
+    next.innerHTML = page.html;
+    $('#results').replaceWith($('#results', next));
+    $('#summary').replaceWith($('#summary', next));
+  } else {
+    clearCharts();
+    $('#main').innerHTML = page.html;
+    if (active) $(`[data-param="${active}"]`)?.focus();
+  }
+  page.after?.();
+  drawn = viewKey();
+  document.querySelectorAll('.nav a').forEach((a) => {
+    if (a.dataset.page === route.page) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
-})();
+  document.title = `${$('h1').textContent} | ${db.status.title}`;
+}
+
+function navigate() {
+  const before = route.page;
+  route = readRoute();
+  if (viewKey() !== drawn) {
+    shown = PAGE_SIZE;
+    render({ keepFocus: before === route.page });
+    if (before !== route.page) scrollTo(0, 0);
+  }
+  syncProfile();
+}
+
+function showFreshness() {
+  const { checkedAt } = db.status;
+  const stale = Date.now() / 1000 - checkedAt > 6 * HOUR;
+  const text = `${stale ? 'Out of date, last' : 'Last'} checked ${ago(checkedAt)}`;
+  const n = $('#fresh');
+  if (n.textContent !== text) n.textContent = text;
+  n.classList.toggle('stale', stale);
+  n.title = `${fullDate(checkedAt)}, ${clock(checkedAt)}`;
+}
+
+/* ----------------------------------------------------------------- events */
+
+function setParam(key, value) {
+  history.replaceState(null, '', here({ [key]: value }));
+  navigate();
+}
+let typing;
+document.addEventListener('input', (e) => {
+  if (e.target.dataset.param !== 'q') return;
+  clearTimeout(typing);
+  const { value } = e.target;
+  typing = setTimeout(() => setParam('q', value), 120);
+});
+document.addEventListener('change', (e) => {
+  const { param: key } = e.target.dataset;
+  if (key && key !== 'q') setParam(key, e.target.value);
+});
+document.addEventListener('click', (e) => {
+  if (e.target.id === 'more') {
+    const y = scrollY;
+    shown += PAGE_SIZE;
+    render();
+    scrollTo(0, y);
+    return;
+  }
+  const row = e.target.closest('tr[data-href]');
+  if (row && !e.target.closest('a')) location.hash = row.dataset.href;
+  if (e.target === $('#profile')) $('#profile').close(); // the backdrop
+});
+$('#profile').addEventListener('close', () => {
+  if (param('who')) { history.replaceState(null, '', here({ who: '' })); route = readRoute(); }
+});
+// Pictures that fail to load give way to the initial underneath.
+document.addEventListener('error', (e) => { if (e.target.closest?.('.avatar')) e.target.remove(); }, true);
+addEventListener('hashchange', navigate);
+
+/** Pick up new data without a reload, but not while a profile or a search is in use. */
+async function refresh() {
+  showFreshness();
+  if (document.hidden) return;
+  try {
+    const status = await getJSON('status.json');
+    if (status.checkedAt === db.status.checkedAt) return;
+    if ($('#profile').open || document.activeElement?.dataset?.param) return;
+    await load();
+    const y = scrollY;
+    render();
+    scrollTo(0, y);
+    showFreshness();
+  } catch { /* offline: the page keeps working with what it has */ }
+}
+
+/** "Since your last visit" means since the previous sitting, not the previous reload. */
+function rememberVisit() {
+  try {
+    const now = Date.now() / 1000;
+    const seen = JSON.parse(localStorage.getItem('visit') || 'null');
+    db.lastVisit = seen && now - seen.last > HOUR ? seen.last : seen?.previous ?? null;
+    const save = () => localStorage.setItem('visit', JSON.stringify({ last: Date.now() / 1000, previous: db.lastVisit }));
+    save();
+    addEventListener('pagehide', save);
+  } catch { /* storage is blocked: the strip just never shows */ }
+}
+
+try {
+  rememberVisit();
+  await load();
+  $('#title').textContent = db.status.title;
+  $('#foot').innerHTML = `<p>${esc(db.status.scope)}</p>
+    <p>Tracking began ${fullDate(db.status.trackingSince)}. Roblox doesn’t share older history, so for anyone already here then, “before” and “+” mean the real figure is higher.
+    Times are when the tracker noticed a change.</p>`;
+  navigate();
+  showFreshness();
+  setInterval(refresh, 60_000);
+  document.addEventListener('visibilitychange', refresh);
+} catch (err) {
+  console.error(err);
+  $('#main').innerHTML = `<div class="card empty"><p>The statistics could not be loaded. ${esc(err.message)}</p></div>`;
+}

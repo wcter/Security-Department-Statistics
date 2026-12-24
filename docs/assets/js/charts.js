@@ -1,165 +1,169 @@
-/* Chart.js defaults + factory functions. Kept separate from app logic. */
-(function () {
-  'use strict';
+/** Two small SVG charts: a line and a set of columns. Both redraw to fit their box. */
 
-  const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const NS = 'http://www.w3.org/2000/svg';
+const PAD = { top: 16, right: 12, bottom: 24, left: 40 };
 
-  const C = {
-    text: '#e8edf8', muted: '#8b96b0', faint: '#5f6a84',
-    grid: 'rgba(255,255,255,0.05)',
-    accent: '#6d8cff', accent2: '#22d3ee', violet: '#a78bfa',
-    good: '#34d399', warn: '#fbbf24', hot: '#fb923c', bad: '#f87171',
+const svgEl = (tag, attrs = {}, text) => {
+  const n = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text != null) n.textContent = text;
+  return n;
+};
+const num = (n) => Math.round(n).toLocaleString();
+
+/** Whole-number gridlines that cover lo..hi. */
+function ticks(lo, hi, about = 4) {
+  const raw = Math.max(1, (hi - lo) / about);
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = Math.max(1, [1, 2, 5, 10].map((s) => s * mag).find((s) => s >= raw));
+  const out = [];
+  for (let v = Math.floor(lo / step) * step; ; v += step) {
+    out.push(v);
+    if (v >= hi) return out;
+  }
+}
+
+const tip = () => document.getElementById('tip');
+function showTip(html, x, y) {
+  const t = tip();
+  t.innerHTML = html;
+  t.hidden = false;
+  const { width, height } = t.getBoundingClientRect();
+  t.style.left = `${Math.max(8, Math.min(x - width / 2, innerWidth - width - 8))}px`;
+  t.style.top = `${y - height - 12 < 8 ? y + 18 : y - height - 12}px`;
+}
+export const hideTip = () => { tip().hidden = true; };
+
+const observers = new Set();
+/** Call before replacing the page, so old charts stop listening. */
+export function clearCharts() {
+  observers.forEach((o) => o.disconnect());
+  observers.clear();
+  hideTip();
+}
+
+function mount(box, label, draw) {
+  let last = '';
+  const redraw = () => {
+    const width = Math.round(box.clientWidth);
+    const height = Math.round(box.clientHeight);
+    if (!width || !height || last === `${width}x${height}`) return;
+    last = `${width}x${height}`;
+    const svg = svgEl('svg', { viewBox: `0 0 ${width} ${height}`, width, height, role: 'img', 'aria-label': label });
+    draw(svg, width, height);
+    box.replaceChildren(svg);
   };
+  const o = new ResizeObserver(redraw);
+  o.observe(box);
+  observers.add(o);
+  redraw();
+}
 
-  if (window.Chart) {
-    Chart.defaults.color = C.muted;
-    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
-    Chart.defaults.font.size = 11;
-    Chart.defaults.borderColor = C.grid;
-    Chart.defaults.animation.duration = 550;
-    Chart.defaults.animation.easing = 'easeOutQuart';
-    Chart.defaults.plugins.legend.display = false;
-    Chart.defaults.plugins.tooltip = {
-      ...Chart.defaults.plugins.tooltip,
-      backgroundColor: 'rgba(11,16,28,.96)',
-      borderColor: 'rgba(255,255,255,.12)',
-      borderWidth: 1,
-      titleColor: C.text,
-      bodyColor: C.muted,
-      padding: 10,
-      cornerRadius: 8,
-      displayColors: true,
-      boxWidth: 8,
-      boxHeight: 8,
-      boxPadding: 4,
-    };
+function grid(svg, width, values, y) {
+  for (const v of values) {
+    svg.append(
+      svgEl('line', { x1: PAD.left, x2: width - PAD.right, y1: y(v), y2: y(v), class: v === 0 ? 'axis' : 'grid' }),
+      svgEl('text', { x: PAD.left - 8, y: y(v) + 4, class: 'tick', 'text-anchor': 'end' }, num(Math.abs(v)))
+    );
   }
+}
 
-  /** Vertical gradient fill under a line. */
-  function fill(ctx, area, hex, topAlpha = 0.28) {
-    if (!area) return 'transparent';
-    const g = ctx.createLinearGradient(0, area.top, 0, area.bottom);
-    g.addColorStop(0, hexA(hex, topAlpha));
-    g.addColorStop(1, hexA(hex, 0));
-    return g;
+/** Evenly spaced date labels that never collide or run off the edge. */
+function dateLabels(svg, width, height, items, x) {
+  const every = Math.max(1, Math.ceil(items.length / Math.max(2, Math.floor((width - PAD.left) / 84))));
+  for (let i = items.length - 1; i >= 0; i -= every) {
+    const at = x(i);
+    if (at < PAD.left + 14) break;
+    const nearEdge = at > width - 34;
+    svg.append(svgEl('text', {
+      x: nearEdge ? width - PAD.right : at, y: height - 6, class: 'tick', 'text-anchor': nearEdge ? 'end' : 'middle',
+    }, items[i].short));
   }
+}
 
-  function hexA(hex, a) {
-    const n = parseInt(hex.slice(1), 16);
-    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
-  }
-
-  const timeAxis = (unitHint) => ({
-    type: 'category',
-    grid: { display: false },
-    border: { display: false },
-    ticks: {
-      maxRotation: 0, autoSkip: true, maxTicksLimit: unitHint || 7,
-      color: C.faint, font: { size: 10 },
-    },
-  });
-
-  const valueAxis = (extra = {}) => ({
-    beginAtZero: true,
-    grid: { color: C.grid, drawTicks: false },
-    border: { display: false },
-    ticks: { color: C.faint, font: { size: 10 }, padding: 8, maxTicksLimit: 6, ...(extra.ticks || {}) },
-    ...extra,
-  });
-
-  const registry = new Map();
-
-  function mount(id, config) {
-    const el = document.getElementById(id);
-    if (!el) return null;
-    if (registry.has(id)) registry.get(id).destroy();
-    const chart = new Chart(el.getContext('2d'), config);
-    registry.set(id, chart);
-    return chart;
-  }
-
-  window.Charts = {
-    C, hexA, mount,
-
-    growth(id, points) {
-      const labels = points.map((p) => window.fmt.dateShort(p.t));
-      return mount(id, {
-        type: 'line',
-        data: {
-          labels,
-          datasets: [
-            {
-              label: 'Group members',
-              data: points.map((p) => p.total),
-              borderColor: C.accent,
-              backgroundColor: (c) => fill(c.chart.ctx, c.chart.chartArea, C.accent),
-              borderWidth: 2, pointRadius: 0, pointHoverRadius: 4,
-              fill: true, tension: 0.3,
-            },
-            {
-              label: 'Tracked roster',
-              data: points.map((p) => p.roster),
-              borderColor: C.accent2,
-              borderWidth: 1.5, borderDash: [4, 3],
-              pointRadius: 0, pointHoverRadius: 4, fill: false, tension: 0.3,
-            },
-          ],
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          scales: { x: timeAxis(6), y: valueAxis({ ticks: { callback: (v) => window.fmt.compact(v) } }) },
-          plugins: { legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', padding: 14 } } },
-        },
-      });
-    },
-
-    activity(id, series) {
-      return mount(id, {
-        type: 'bar',
-        data: {
-          labels: series.labels,
-          datasets: [
-            { label: 'Promotions', data: series.promotions, backgroundColor: C.good, borderRadius: 3, stack: 'a' },
-            { label: 'Joins', data: series.joins, backgroundColor: C.accent, borderRadius: 3, stack: 'a' },
-            { label: 'Departures', data: series.leaves.map((v) => -v), backgroundColor: hexA(C.bad, 0.8), borderRadius: 3, stack: 'a' },
-          ],
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          scales: {
-            x: { ...timeAxis(6), stacked: true },
-            y: { ...valueAxis({ ticks: { callback: (v) => Math.abs(v) } }), stacked: true, beginAtZero: true },
-          },
-          plugins: {
-            legend: { display: true, position: 'top', align: 'end', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, pointStyle: 'circle', padding: 12 } },
-            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${Math.abs(c.parsed.y)}` } },
-          },
-        },
-      });
-    },
-
-    mix(id, entries) {
-      const palette = {
-        'on-track': C.good, due: C.warn, overdue: C.hot,
-        stalled: C.bad, 'top-rank': C.violet, 'insufficient-data': '#4b5568',
-      };
-      return mount(id, {
-        type: 'doughnut',
-        data: {
-          labels: entries.map((e) => window.fmt.statusLabel(e.status)),
-          datasets: [{
-            data: entries.map((e) => e.count),
-            backgroundColor: entries.map((e) => palette[e.status] || C.faint),
-            borderColor: 'rgba(7,10,18,.9)', borderWidth: 2, hoverOffset: 6,
-          }],
-        },
-        options: {
-          responsive: true, maintainAspectRatio: false, cutout: '64%',
-          plugins: { tooltip: { callbacks: { label: (c) => ` ${c.label}: ${window.fmt.num(c.parsed)}` } } },
-        },
-      });
-    },
+/** Pointer position -> nearest item, for mouse and touch alike. */
+function hover(svg, count, xOf, onItem, onLeave) {
+  const area = svgEl('rect', { x: 0, y: 0, width: '100%', height: '100%', fill: 'transparent' });
+  const move = (e) => {
+    const rect = svg.getBoundingClientRect();
+    const px = e.clientX - rect.left;
+    let best = 0;
+    for (let i = 1; i < count; i++) if (Math.abs(xOf(i) - px) < Math.abs(xOf(best) - px)) best = i;
+    onItem(best, rect);
   };
-})();
+  area.addEventListener('pointermove', move);
+  area.addEventListener('pointerdown', move);
+  area.addEventListener('pointerleave', () => { onLeave(); hideTip(); });
+  svg.append(area);
+}
+
+/** points: [{ value, short, long }] */
+export function lineChart(box, { points, label, unit }) {
+  mount(box, label, (svg, width, height) => {
+    const values = points.map((p) => p.value);
+    const t = ticks(Math.min(...values), Math.max(...values));
+    const lo = t[0];
+    const hi = t[t.length - 1];
+    const x = (i) => PAD.left + (points.length < 2 ? 0 : (i / (points.length - 1)) * (width - PAD.left - PAD.right - 6));
+    const y = (v) => PAD.top + (1 - (v - lo) / (hi - lo)) * (height - PAD.top - PAD.bottom);
+
+    grid(svg, width, t, y);
+    dateLabels(svg, width, height, points, x);
+    svg.append(svgEl('path', { d: points.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.value).toFixed(1)}`).join(''), class: 'line' }));
+
+    const guide = svgEl('line', { y1: PAD.top, y2: height - PAD.bottom, class: 'guide', visibility: 'hidden' });
+    const dot = svgEl('circle', { r: 4.5, class: 'dot' });
+    const place = (i) => { dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(points[i].value)); };
+    place(points.length - 1);
+    svg.append(guide, dot);
+
+    hover(svg, points.length, x, (i, rect) => {
+      place(i);
+      guide.setAttribute('x1', x(i));
+      guide.setAttribute('x2', x(i));
+      guide.setAttribute('visibility', 'visible');
+      showTip(`<b>${num(points[i].value)} ${unit}</b><span>${points[i].long}</span>`, rect.left + x(i), rect.top + y(points[i].value));
+    }, () => { place(points.length - 1); guide.setAttribute('visibility', 'hidden'); });
+  });
+}
+
+/** A column with rounded corners at the data end and a square foot on the baseline. */
+function column(x, width, base, end) {
+  const h = Math.abs(end - base);
+  const r = Math.min(4, width / 2, h);
+  const s = end < base ? 1 : -1;
+  return `M${x},${base}V${end + s * r}Q${x},${end} ${x + r},${end}H${x + width - r}Q${x + width},${end} ${x + width},${end + s * r}V${base}Z`;
+}
+
+/**
+ * bins: [{ short, long, values: { key: n } }]
+ * series: [{ key, label, cls, down }]; `down` series hang below the zero line.
+ */
+export function columnChart(box, { bins, series, label }) {
+  mount(box, label, (svg, width, height) => {
+    const max = (down) => Math.max(0, ...series.filter((s) => !!s.down === down).flatMap((s) => bins.map((b) => b.values[s.key])));
+    const t = ticks(-max(true), Math.max(1, max(false)));
+    const lo = t[0];
+    const hi = t[t.length - 1];
+    const y = (v) => PAD.top + (1 - (v - lo) / (hi - lo)) * (height - PAD.top - PAD.bottom);
+    const slot = (width - PAD.left - PAD.right) / bins.length;
+    const bar = Math.max(2, Math.min(24, slot - 2));
+    const x = (i) => PAD.left + slot * (i + 0.5);
+
+    const band = svgEl('rect', { y: PAD.top, height: height - PAD.top - PAD.bottom, width: slot, class: 'band', visibility: 'hidden' });
+    svg.append(band);
+    grid(svg, width, t, y);
+    dateLabels(svg, width, height, bins, x);
+    bins.forEach((b, i) => series.forEach((s) => {
+      const v = b.values[s.key];
+      if (v) svg.append(svgEl('path', { d: column(x(i) - bar / 2, bar, y(0) + (s.down ? 1 : 0), y(s.down ? -v : v)), class: `fill ${s.cls}` }));
+    }));
+
+    hover(svg, bins.length, x, (i, rect) => {
+      band.setAttribute('x', PAD.left + slot * i);
+      band.setAttribute('visibility', 'visible');
+      const lines = series.map((s) => `<b><i class="key ${s.cls}"></i>${num(bins[i].values[s.key])} ${s.label}</b>`).join('');
+      showTip(`${lines}<span>${bins[i].long}</span>`, rect.left + x(i), rect.top + y(Math.max(0, ...series.filter((s) => !s.down).map((s) => bins[i].values[s.key]))));
+    }, () => band.setAttribute('visibility', 'hidden'));
+  });
+}
