@@ -2584,3 +2584,10 @@
 {"t":"2026-12-24T03:14:57.170Z","type":"promote","id":965481533,"u":"Nebula0933","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":59.272}
 {"t":"2026-12-24T10:42:03.976Z","type":"rename","id":487814534,"u":"rezentified","from":"luunarity"}
 {"t":"2026-12-24T17:28:10.223Z","type":"rejoin","id":1426798912,"u":"wasted_mercy","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-24T22:10:32.179Z","type":"promote","id":1632706220,"u":"Rascal0404","from":40,"to":50,"fromRoleId":135066020,"roleId":135248009,"fromName":"Security Guard","toName":"Security Sentry","heldDays":63.737}
+{"t":"2026-12-24T22:10:32.179Z","type":"promote","id":4452344851,"u":"not_bodhilol","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":3.704}
+{"t":"2026-12-24T22:10:32.179Z","type":"promote","id":1391037868,"u":"Mr_Roblox0199","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":2.347}
+{"t":"2026-12-24T22:10:32.179Z","type":"promote","id":1503270180,"u":"haakonhenrik","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":21.634}
+{"t":"2026-12-24T22:10:32.179Z","type":"promote","id":3406886255,"u":"Bed7722","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":74.692}
+{"t":"2026-12-24T22:10:32.179Z","type":"leave","id":456699520,"u":"marc027f","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-24T22:10:32.179Z","type":"leave","id":1809039673,"u":"wodbf3333","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
