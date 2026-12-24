@@ -583,6 +583,7 @@ async function refresh() {
     render();
     scrollTo(0, y);
     showFreshness();
+    loadAvatars(); // newcomers' pictures
   } catch { /* offline: the page keeps working with what it has */ }
 }
 
