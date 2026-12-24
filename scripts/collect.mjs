@@ -46,8 +46,12 @@ async function fetchRoster(client, groupId, roles, cfg, log) {
     const { total } = await client.eachRoleMember(
       groupId, role.id, async (users) => { found.push(...users); }, { pageSize: cfg.pageSize ?? 100 }
     );
-    // An empty list for a role the group itself says is occupied is a failed read.
-    if (!total && !role.isBase && role.memberCount > 0) throw new Error(`empty list, expected ${role.memberCount}`);
+    // Roblox also says how many people to expect. A few can come or go while we read,
+    // but an empty or clearly shorter list is a failed read, not a wave of departures.
+    const expected = role.memberCount ?? 0;
+    if ((!total && expected > 0) || total < expected - Math.max(3, expected * 0.1)) {
+      throw new Error(`only ${total} of ${expected} people listed`);
+    }
     for (const user of found) {
       const seen = current.get(user.userId);
       // The base role lists the entire group, and one person can hold several

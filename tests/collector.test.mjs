@@ -18,7 +18,7 @@ const ROLES = [
 const INTERN = 101, CADET = 120, GUARD = 140, COUNCIL = 252, OVERSEER = 253, MEMBER = 100;
 
 const hashOf = (id) => String(id).padStart(32, 'A');
-const api = { pictures: false, asked: 0, roster: {}, limited: new Set(), limitOnce: 0 };
+const api = { cutShort: null, pictures: false, asked: 0, roster: {}, limited: new Set(), limitOnce: 0 };
 const user = (id) => ({ userId: id, username: `user${id}`, displayName: `User ${id}` });
 
 let server; let dir; let collect;
@@ -46,6 +46,7 @@ before(async () => {
     if (api.limited.has(roleId)) return send({}, 429);
     const list = roleId === MEMBER ? everyone : api.roster[roleId] || [];
     const from = Number(url.searchParams.get('cursor') || 0);
+    if (from && api.cutShort?.role === roleId) return send(api.cutShort.missing ? {} : { data: [], nextPageCursor: null }, api.cutShort.missing ? 404 : 200);
     const next = from + 2 < list.length ? String(from + 2) : null;
     return send({ data: list.slice(from, from + 2).map(user), nextPageCursor: next });
   });
@@ -58,7 +59,7 @@ before(async () => {
 after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 beforeEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
-  Object.assign(api, { roster: { [INTERN]: [1, 2, 3], [CADET]: [4], [OVERSEER]: [9] }, limited: new Set(), limitOnce: 0, pictures: false, asked: 0 });
+  Object.assign(api, { roster: { [INTERN]: [1, 2, 3], [CADET]: [4], [OVERSEER]: [9] }, limited: new Set(), limitOnce: 0, pictures: false, asked: 0, cutShort: null });
 });
 
 const cfg = {
@@ -150,6 +151,24 @@ test('pictures are looked up for newcomers, refreshed every few days, and never 
   assert.equal(api.asked, 1);
   await run(4 * 24 * 60);
   assert.equal(api.asked, 2);
+});
+
+test('a list that stops halfway is a failed read, not people leaving', async () => {
+  api.roster[INTERN] = [1, 2, 3, 5, 6, 7, 8, 10];
+  api.roster[MEMBER] = [];
+  await run();
+  for (const missing of [false, true]) {
+    for (const role of [INTERN, MEMBER]) {
+      api.cutShort = { role, missing };
+      for (let i = 0; i < 3; i++) {
+        const r = await run();
+        assert.deepEqual([r.complete, r.events], [false, []]);
+      }
+    }
+  }
+  api.cutShort = null;
+  const r = await run();
+  assert.deepEqual([r.complete, r.events], [true, []]);
 });
 
 test('an empty roster is refused', async () => {

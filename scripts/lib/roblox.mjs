@@ -147,7 +147,7 @@ export class RobloxClient {
         `?limit=${pageSize}&sortOrder=Asc${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
 
       const page = await this.request(url);
-      if (!page) break;
+      if (!page) throw new Error(`Role ${roleId} not found (404)`); // never pass off half a list as all of it
 
       const users = page.data || [];
       total += users.length;

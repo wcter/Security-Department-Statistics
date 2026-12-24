@@ -22,6 +22,7 @@ export async function updateAvatars(file, ids, now, options, log) {
   const client = new RobloxClient({ ...options, maxRetries: Math.min(options?.maxRetries ?? 2, 2), minRequestGapMs: Math.min(options?.minRequestGapMs ?? 500, 500) });
   const hashes = refresh ? {} : { ...saved.hashes };
   let found = 0;
+  let answered = 0;
   try {
     for (let i = 0; i < wanted.length; i += 100) {
       const page = await client.request(
@@ -29,6 +30,7 @@ export async function updateAvatars(file, ids, now, options, log) {
       );
       for (const { targetId, state, imageUrl } of page?.data || []) {
         const hash = HASH.exec(imageUrl || '')?.[1];
+        if (state !== 'Pending') answered++;
         if (hash) { hashes[targetId] = hash; found++; }
         else if (state !== 'Pending') hashes[targetId] = 0;
       }
@@ -37,7 +39,8 @@ export async function updateAvatars(file, ids, now, options, log) {
     log.log(`  avatars unavailable this time (harmless): ${err.message}`);
     return false;
   }
-  if (!found) return false;
+  // Not one picture for the whole group means Roblox changed something: keep the old ones.
+  if (refresh ? !found : !answered) return false;
   log.log(`  avatars: ${found} of ${wanted.length} found`);
   writeJSON(file, { refreshedAt: refresh ? now : saved.refreshedAt, hashes }, { pretty: true });
   return true;
