@@ -19,6 +19,7 @@ const dateFmt = (opts) => {
 const shortDate = dateFmt({ month: 'short', day: 'numeric' });
 const fullDate = dateFmt({ month: 'short', day: 'numeric', year: 'numeric' });
 const weekday = dateFmt({ weekday: 'long', month: 'short', day: 'numeric' });
+const isoDay = (t) => new Date(t * 1000).toLocaleDateString('en-CA'); // 2026-12-24
 const monthName = dateFmt({ month: 'short' });
 const year = dateFmt({ year: 'numeric' });
 const clock = dateFmt({ hour: 'numeric', minute: '2-digit' });
@@ -126,8 +127,16 @@ const dropdown = (key, label, options, value = param(key)) => `<select class="fi
   ${options.map(([v, text]) => `<option value="${v}"${String(v) === String(value) ? ' selected' : ''}>${esc(text)}</option>`).join('')}</select>`;
 const rankFilter = () => dropdown('rank', 'Rank', [['', 'All ranks'],
   ...db.status.roles.map((r, i) => [i, r.name]).reverse()]);
+/** A day or week opened from a chart: on=2026-12-22, and for=7 when it is a week. */
+function pickedDays() {
+  const [, y, m, d] = /^(\d{4})-(\d{2})-(\d{2})$/.exec(param('on')) || [];
+  if (!y) return null;
+  const count = Math.min(366, Math.max(1, Math.floor(Number(param('for'))) || 1));
+  const at = (offset) => new Date(y, m - 1, d - 0 + offset).getTime() / 1000;
+  return { from: at(0), to: at(count), last: at(count - 1), count };
+}
 const periodPicker = () => `<div class="period" role="group" aria-label="Period">${PERIODS.map(([v, text]) => (
-  `<a href="${here({ days: v === '30' ? '' : v, since: '' })}"${!param('since') && Number(v) === days() ? ' aria-current="true"' : ''}>${text}</a>`)).join('')}</div>`;
+  `<a href="${here({ days: v === '30' ? '' : v, since: '', on: '', for: '' })}"${!param('since') && !pickedDays() && Number(v) === days() ? ' aria-current="true"' : ''}>${text}</a>`)).join('')}</div>`;
 
 const matches = (m, q) => !q || [m.username, m.displayName, ...m.names.map((n) => n[1])].some((n) => n.toLowerCase().includes(q));
 const query = () => param('q').trim().toLowerCase();
@@ -183,9 +192,12 @@ PAGES.overview = () => {
     const c = countChanges(events, b.from, i === all.length - 1 ? Infinity : b.to);
     const lastDay = startOfDay(b.to - 1);
     const long = b.days === 1 ? weekday(b.from) : `${shortDate(b.from)} to ${shortDate(lastDay)}`;
-    return { short: shortDate(b.from), long, values: c };
+    return { short: shortDate(b.from), long, values: c, from: b.from, days: b.days };
   });
   const each = period.days > 45 ? 'week' : 'day';
+  const open = (type) => (i) => {
+    location.hash = hashFor('activity', { type, on: isoDay(bins[i].from), for: bins[i].days > 1 ? bins[i].days : '' });
+  };
 
   const steps = Math.min(160, Math.max(24, period.days * 4));
   const start = started ? status.trackingSince : period.from;
@@ -249,11 +261,11 @@ PAGES.overview = () => {
         points: line, unit: 'members', label: `Members went from ${num(line[0].value)} to ${num(people)} ${span}.`,
       });
       columnChart($('#c-flow'), {
-        bins, label: `${num(n.joined)} joined and ${num(n.left)} left ${span}.`,
+        bins, onPick: open('flow'), label: `${num(n.joined)} joined and ${num(n.left)} left ${span}.`,
         series: [{ key: 'joined', label: 'joined', cls: 'joined' }, { key: 'left', label: 'left', cls: 'left', down: true }],
       });
       columnChart($('#c-promos'), {
-        bins, label: `${num(n.promoted)} promotions ${span}.`,
+        bins, onPick: open('promote'), label: `${num(n.promoted)} promotions ${span}.`,
         series: [{ key: 'promoted', label: 'promoted', cls: 'promoted' }],
       });
     },
@@ -263,6 +275,7 @@ PAGES.overview = () => {
 /* --------------------------------------------------------------- activity */
 
 const TYPES = {
+  flow: ['join', 'rejoin', 'leave'],
   join: ['join', 'rejoin'], leave: ['leave'], promote: ['promote'], demote: ['demote'], rename: ['rename'],
 };
 
@@ -270,8 +283,9 @@ PAGES.activity = () => {
   const type = TYPES[param('type')] ? param('type') : '';
   const rank = param('rank');
   const since = Number(param('since')) || null;
-  const from = since ?? buildPeriod(days(), db.now, db.status.trackingSince).from;
-  const list = db.events.filter((e) => e.t >= from
+  const picked = pickedDays();
+  const from = picked?.from ?? since ?? buildPeriod(days(), db.now, db.status.trackingSince).from;
+  const list = db.events.filter((e) => e.t >= from && (!picked || e.t < picked.to)
     && (!type || TYPES[type].includes(e.type))
     && (rank === '' || e.from === Number(rank) || e.to === Number(rank))
     && matches(e.member, query()));
@@ -288,14 +302,15 @@ PAGES.activity = () => {
     if (!groups.has(day)) groups.set(day, []);
     groups.get(day).push(e);
   }
-  const span = since ? `since your last visit (${shortDate(since)}, ${clock(since)})`
+  const span = picked ? (picked.count === 1 ? `on ${weekday(picked.from)}` : `from ${shortDate(picked.from)} to ${shortDate(picked.last)}`)
+    : since ? `since your last visit (${shortDate(since)}, ${clock(since)})`
     : days() ? `in the last ${days()} days` : `since ${shortDate(db.status.trackingSince)}`;
 
   return {
     html: `
     ${pageHead('Activity', `${plural(list.length, 'change')} ${span}.`, [
       searchBox(), rankFilter(),
-      dropdown('type', 'Type of change', [['', 'All changes'], ['join', 'Joined'], ['leave', 'Left'], ['promote', 'Promoted'], ['demote', 'Demoted'], ['rename', 'Name changes']], type),
+      dropdown('type', 'Type of change', [['', 'All changes'], ['join', 'Joined'], ['leave', 'Left'], ['flow', 'Joined or left'], ['promote', 'Promoted'], ['demote', 'Demoted'], ['rename', 'Name changes']], type),
       periodPicker(),
     ])}
     <div id="results">${[...groups].map(([day, items]) => `<section class="card day">
@@ -323,16 +338,15 @@ const joinedText = (m) => (m.joinedIsMinimum ? `Before ${fullDate(m.joined)}` : 
 
 /** The list as filtered and sorted on screen, as a spreadsheet file. */
 function downloadList(list) {
-  const day = (t) => new Date(t * 1000).toLocaleDateString('en-CA'); // 2026-12-24
   const rows = [['Username', 'Display name', 'Rank', 'In rank since', 'Joined', 'Promotions', 'Profile'], ...list.map((m) => [
     m.username, m.displayName, roleName(m.role),
-    `${m.roleSinceIsMinimum ? 'before ' : ''}${day(m.roleSince)}`, `${m.joinedIsMinimum ? 'before ' : ''}${day(m.joined)}`,
+    `${m.roleSinceIsMinimum ? 'before ' : ''}${isoDay(m.roleSince)}`, `${m.joinedIsMinimum ? 'before ' : ''}${isoDay(m.joined)}`,
     m.promotions, `https://www.roblox.com/users/${m.id}/profile`,
   ])];
   // A leading apostrophe stops spreadsheets running a name such as "=1+1" as a formula.
   const cell = (v) => `"${String(v).replace(/^(?=[=+\-@\t\r])/, "'").replace(/"/g, '""')}"`;
   const url = URL.createObjectURL(new Blob([`\ufeff${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`], { type: 'text/csv' }));
-  Object.assign(document.createElement('a'), { href: url, download: `members-${day(db.now)}.csv` }).click();
+  Object.assign(document.createElement('a'), { href: url, download: `members-${isoDay(db.now)}.csv` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 

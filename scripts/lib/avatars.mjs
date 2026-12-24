@@ -1,7 +1,7 @@
 /**
  * Looks up profile pictures. Roblox no longer has a fixed address per person: you ask
- * for the current one, and it stays valid for 30 days. Everyone, people who left included, is looked up again
- * every few days, and newcomers on the check that finds them.
+ * for the current one, and it stays valid for 30 days. Everyone, people who left
+ * included, is looked up again every few days, and newcomers on the check that finds them.
  */
 import { RobloxClient } from './roblox.mjs';
 import { readJSON, writeJSON } from './store.mjs';

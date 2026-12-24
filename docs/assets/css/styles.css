@@ -120,6 +120,7 @@ main { padding-block: 28px 40px; display: grid; gap: var(--gap); min-height: 70v
   padding: 7px 11px; font-size: 13px; display: grid; gap: 1px; white-space: nowrap;
 }
 .tip span { color: var(--dim); }
+.tip .hint { color: var(--link); }
 
 /* horizontal bars */
 .bars { margin-top: 10px; font-size: 14px; }

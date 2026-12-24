@@ -34,11 +34,22 @@ function showTip(html, x, y) {
 }
 export const hideTip = () => { tip().hidden = true; };
 
+// After a tap the numbers stay up until the next tap elsewhere, or a scroll.
+let held = null; // { area, release }
+function letGo(e) {
+  if (!held || e?.target === held.area) return;
+  held.release();
+  held = null;
+}
+document.addEventListener('pointerdown', letGo);
+addEventListener('scroll', () => letGo(), { passive: true });
+
 const observers = new Set();
 /** Call before replacing the page, so old charts stop listening. */
 export function clearCharts() {
   observers.forEach((o) => o.disconnect());
   observers.clear();
+  held = null;
   hideTip();
 }
 
@@ -81,19 +92,35 @@ function dateLabels(svg, width, height, items, x) {
   }
 }
 
-/** Pointer position -> nearest item, for mouse and touch alike. */
-function hover(svg, count, xOf, onItem, onLeave) {
+/**
+ * Pointer position -> nearest item, for mouse and touch alike. With `onPick`, a click
+ * opens the item; on a touch screen the first tap shows its numbers, the second opens it.
+ */
+function hover(svg, count, xOf, onItem, onLeave, onPick) {
   const area = svgEl('rect', { x: 0, y: 0, width: '100%', height: '100%', fill: 'transparent' });
-  const move = (e) => {
-    const rect = svg.getBoundingClientRect();
+  const nearest = (e, rect) => {
     const px = e.clientX - rect.left;
     let best = 0;
     for (let i = 1; i < count; i++) if (Math.abs(xOf(i) - px) < Math.abs(xOf(best) - px)) best = i;
-    onItem(best, rect);
+    return best;
   };
+  const move = (e) => {
+    const rect = svg.getBoundingClientRect();
+    area.style.cursor = onItem(nearest(e, rect), rect) ? 'pointer' : '';
+  };
+  let tapped = null;
+  if (onPick) {
+    area.addEventListener('click', (e) => {
+      const i = nearest(e, svg.getBoundingClientRect());
+      if (e.pointerType === 'touch' && tapped !== i) tapped = i; else onPick(i);
+    });
+  }
   area.addEventListener('pointermove', move);
   area.addEventListener('pointerdown', move);
-  area.addEventListener('pointerleave', () => { onLeave(); hideTip(); });
+  const release = () => { onLeave(); hideTip(); tapped = null; };
+  area.addEventListener('pointerleave', (e) => {
+    if (e.pointerType === 'touch') held = { area, release }; else release();
+  });
   svg.append(area);
 }
 
@@ -138,8 +165,9 @@ function column(x, width, base, end) {
 /**
  * bins: [{ short, long, values: { key: n } }]
  * series: [{ key, label, cls, down }]; `down` series hang below the zero line.
+ * onPick(i) runs when someone opens a column that has anything in it.
  */
-export function columnChart(box, { bins, series, label }) {
+export function columnChart(box, { bins, series, label, onPick }) {
   mount(box, label, (svg, width, height) => {
     const max = (down) => Math.max(0, ...series.filter((s) => !!s.down === down).flatMap((s) => bins.map((b) => b.values[s.key])));
     const t = ticks(-max(true), Math.max(1, max(false)));
@@ -159,11 +187,14 @@ export function columnChart(box, { bins, series, label }) {
       if (v) svg.append(svgEl('path', { d: column(x(i) - bar / 2, bar, y(0) + (s.down ? 1 : 0), y(s.down ? -v : v)), class: `fill ${s.cls}` }));
     }));
 
+    const any = (i) => series.some((s) => bins[i].values[s.key]);
+    const hint = matchMedia('(hover: hover)').matches ? 'Click to see who' : 'Tap again to see who';
     hover(svg, bins.length, x, (i, rect) => {
       band.setAttribute('x', PAD.left + slot * i);
       band.setAttribute('visibility', 'visible');
       const lines = series.map((s) => `<b><i class="key ${s.cls}"></i>${num(bins[i].values[s.key])} ${s.label}</b>`).join('');
-      showTip(`${lines}<span>${bins[i].long}</span>`, rect.left + x(i), rect.top + y(Math.max(0, ...series.filter((s) => !s.down).map((s) => bins[i].values[s.key]))));
-    }, () => band.setAttribute('visibility', 'hidden'));
+      showTip(`${lines}<span>${bins[i].long}</span>${onPick && any(i) ? `<span class="hint">${hint}</span>` : ''}`, rect.left + x(i), rect.top + y(Math.max(0, ...series.filter((s) => !s.down).map((s) => bins[i].values[s.key]))));
+      return onPick && any(i);
+    }, () => band.setAttribute('visibility', 'hidden'), onPick && ((i) => { if (any(i)) onPick(i); }));
   });
 }
