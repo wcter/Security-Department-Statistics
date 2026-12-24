@@ -218,6 +218,10 @@ PAGES.overview = () => {
   const sizesBefore = rankSizesAt(members, status.roles, [before]);
   const climbers = buildClimbers(members, period.from).slice(0, 5);
   const months = buildMonths(events, members, status.trackingSince, now).slice(0, 12);
+  const monthLink = (m, i) => {
+    const end = m.current ? now : months[i - 1].from - 1;
+    return hashFor('activity', { on: isoDay(m.from), for: Math.round((startOfDay(end) - startOfDay(m.from)) / DAY) + 1 });
+  };
   const sinceVisit = db.lastVisit && countChanges(events, db.lastVisit);
   const news = sinceVisit && Object.values(sinceVisit).some(Boolean);
 
@@ -251,7 +255,7 @@ PAGES.overview = () => {
           <b>+${plural(c.ranks, 'rank')}</b></a></li>`).join('')}</ul>` : '<p class="dim">Nobody has moved up yet.</p>'}</section>
       <section class="card half months"><h2>Month by month</h2><table>
         <thead><tr><th scope="col">Month</th><th scope="col">Joined</th><th scope="col">Left</th><th scope="col">Promoted</th><th scope="col">Demoted</th><th scope="col">Members</th></tr></thead>
-        <tbody>${months.map((m) => `<tr><th scope="row">${monthName(m.from)}<i class="wide-only"> ${year(m.from)}</i>${m.current ? ' <span>so far</span>' : m.partial ? ` <span>from ${shortDate(m.from)}</span>` : ''}</th>
+        <tbody>${months.map((m, i) => `<tr data-href="${monthLink(m, i)}"><th scope="row"><a href="${monthLink(m, i)}">${monthName(m.from)}<i class="wide-only"> ${year(m.from)}</i></a>${m.current ? ' <span>so far</span>' : m.partial ? ` <span>from ${shortDate(m.from)}</span>` : ''}</th>
           ${[m.joined, m.left, m.promoted, m.demoted, m.people].map((v) => `<td class="n">${num(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></section>
       <section class="card full"><div class="card-head"><h2>Latest changes</h2><a class="go" href="${hashFor('activity', { days: param('days') })}">All activity</a></div>
         <ul class="events">${events.filter((e) => e.type !== 'rename').slice(0, 10).map((e) => eventRow(e, true)).join('')}</ul></section>
@@ -619,7 +623,7 @@ try {
   $('#title').textContent = db.status.title;
   $('#foot').innerHTML = `<p>${esc(db.status.scope)}</p>
     <p>Tracking began ${fullDate(db.status.trackingSince)}. Roblox doesn’t share older history, so for anyone already here then, “before” and “+” mean the real figure is higher.
-    Times are when the tracker noticed a change.</p>`;
+    Times are when the tracker noticed a change, shown in your own time zone.</p>`;
   navigate();
   showFreshness();
   loadAvatars();
