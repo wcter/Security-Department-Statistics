@@ -2579,3 +2579,6 @@
 {"t":"2026-12-23T22:48:22.023Z","type":"promote","id":11662210822,"u":"VincentHaverut","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":0.385}
 {"t":"2026-12-23T22:48:22.023Z","type":"promote","id":1597562939,"u":"LOUIEisKitted","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":0.385}
 {"t":"2026-12-23T22:48:22.023Z","type":"leave","id":16444065,"u":"woesorroww","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
+{"t":"2026-12-24T03:14:57.170Z","type":"promote","id":86217781,"u":"Turntapp","from":252,"to":253,"fromRoleId":30919760,"roleId":668323001,"fromName":"O5 Council","toName":"Overseer","heldDays":0.185}
+{"t":"2026-12-24T03:14:57.170Z","type":"promote","id":2040721716,"u":"charliecokezero","from":1,"to":40,"fromRoleId":70762197,"roleId":135066020,"fromName":"Security Intern","toName":"Security Guard","heldDays":32.848}
+{"t":"2026-12-24T03:14:57.170Z","type":"promote","id":965481533,"u":"Nebula0933","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":59.272}
