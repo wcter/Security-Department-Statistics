@@ -2655,3 +2655,6 @@
 {"t":"2026-12-26T15:23:02.143Z","type":"join","id":585281166,"u":"morce_cz1","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-26T15:23:02.143Z","type":"rejoin","id":1903096561,"u":"TDHappySmart","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-26T15:23:02.143Z","type":"leave","id":1396027399,"u":"DIO123231","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-26T19:09:46.870Z","type":"promote","id":2207532376,"u":"eternaldoom2011","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":1.4}
+{"t":"2026-12-26T19:09:46.870Z","type":"promote","id":1762431894,"u":"sarpx20","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":1.095}
+{"t":"2026-12-26T19:09:46.870Z","type":"leave","id":1959939210,"u":"swatboy9765","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
