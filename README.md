@@ -44,6 +44,15 @@ A GitHub workflow asks to run every 15 minutes. GitHub delays and skips schedule
 
 A check that finds nothing new commits nothing, apart from an hourly "still alive" update. The site shows when the group was last checked, and says so when that is more than 6 hours ago.
 
+### Username changes on Discord
+
+Each new username change is posted to a Discord forum: the new name is the title, and the post gets a tag and a running reference number. It needs two repository secrets, under **Settings, Secrets and variables, Actions**:
+
+- `DISCORD_WEBHOOK`: the forum's webhook address. Never put it in a file here.
+- `DISCORD_TAG_ID`: the number of the tag.
+
+Without them nothing is posted, and changes wait until both are there. If Discord refuses a post, the run fails after publishing the site, and the change is tried again next time.
+
 ### Known mistakes in the raw log
 
 Until December 2026 the collector hit Roblox's request limit and logged everyone in the ranks it could not read as "demoted to Member", then "promoted" back. It also flipped people who hold two roles between them. The collector no longer does either. The old entries are still in `data/`, and `scripts/lib/timeline.mjs` filters them out each time the site is built.
@@ -57,6 +66,7 @@ docs/                       the website (GitHub Pages serves this folder)
   stats/                    generated from data/ by the build
   assets/js/model.js        every number on the site is calculated here
 scripts/collect.mjs         reads the roster and logs changes
+scripts/discord.mjs         posts username changes to Discord
 scripts/build.mjs           cleans the log and writes docs/stats/
 ```
 

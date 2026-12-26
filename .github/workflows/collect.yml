@@ -36,9 +36,26 @@ jobs:
       - name: Check the group
         run: node scripts/collect.mjs
 
+      # The only step that can see the webhook. It never prints it, and it only runs for
+      # the main branch.
+      - name: Post username changes to Discord
+        id: discord
+        if: github.ref == 'refs/heads/main'
+        run: node scripts/discord.mjs
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_TAG_ID: ${{ secrets.DISCORD_TAG_ID }}
+
       - name: Build and publish
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           node scripts/build.mjs
           scripts/publish.sh "$GITHUB_REF_NAME"
+
+      # Last, so the site is published either way. A failed run makes GitHub send an email.
+      - name: Report a Discord problem
+        if: steps.discord.outputs.problem != ''
+        run: echo "::error::Discord posts are on hold, ${PROBLEM}." && exit 1
+        env:
+          PROBLEM: ${{ steps.discord.outputs.problem }}
