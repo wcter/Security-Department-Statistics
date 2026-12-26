@@ -17,7 +17,8 @@
     "heartbeatMinutes": 55
   },
   "discord": {
-    "tagId": "1295844681787117619"
+    "tagId": "1295844681787117619",
+    "list": { "perCheck": 40, "perDay": 120, "stopAfter": 5 }
   },
   "collection": {
     "pageSize": 100,

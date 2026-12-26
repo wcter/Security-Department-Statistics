@@ -55,7 +55,7 @@ jobs:
       # After publishing, so it works from the log everyone else sees: a run that started
       # from old data has dropped it by now and can't post a change a second time.
       # This is the only step that can see the webhook, and it never prints it.
-      - name: Post username changes to Discord
+      - name: Post to the Discord username log
         id: discord
         if: github.ref == 'refs/heads/main'
         run: node scripts/discord.mjs
@@ -63,8 +63,9 @@ jobs:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           DISCORD_TEST_POST: ${{ inputs.test_post }}
 
+      # Even if posting was cut short, so nothing is posted twice.
       - name: Remember what was posted
-        if: github.ref == 'refs/heads/main'
+        if: always() && steps.discord.outcome != 'skipped'
         run: scripts/publish.sh "$GITHUB_REF_NAME"
 
       # Last, so the site is published either way. A failed run makes GitHub send an email.

@@ -44,14 +44,22 @@ A GitHub workflow asks to run every 15 minutes. GitHub delays and skips schedule
 
 A check that finds nothing new commits nothing, apart from an hourly "still alive" update. The site shows when the group was last checked, and says so when that is more than 6 hours ago.
 
-### Username changes on Discord
+### Username log on Discord
 
-Each new username change is posted to a Discord forum: the new name is the title, and the post gets a tag and a running reference number. It needs:
+A Discord forum gets one numbered post per entry: `#UC-1`, `#UC-2` and so on. There are three kinds:
+
+- **The list:** everybody who was in the group when the log started, with every username the tracker has seen them use. It goes out slowly, because Discord limits how many posts can be active in a server at once.
+- **Joins:** everybody who joined since then.
+- **Username changes.**
+
+`data/discord-log.ndjson` is the tracker: one line for every entry Discord accepted. Whatever is not in it yet gets posted, so nothing is logged twice, and what could not be posted is tried again on the next check. Somebody who comes back under the same username is not logged again.
+
+It needs:
 
 - The webhook: a repository secret named `DISCORD_WEBHOOK`, under **Settings, Secrets and variables, Actions**. Never put it in a file here.
-- The tag: its number, as `discord.tagId` in `config.json`. The number isn't secret.
+- `discord` in `config.json`: the tag's number (`tagId`, not secret) and the pace of the list (`perCheck`, `perDay`). `stopAfter` pauses the list after that many entries.
 
-Without them nothing is posted, and changes wait until both are there. To see what a post looks like, use **Actions, Collect group snapshot, Run workflow** and tick the test post box. If Discord refuses a post, the run fails after publishing the site, and the change is tried again next time.
+To see what a post looks like, use **Actions, Collect group snapshot, Run workflow** and tick the test post box. If Discord refuses a post, the run fails after publishing the site.
 
 ### Known mistakes in the raw log
 
@@ -66,7 +74,7 @@ docs/                       the website (GitHub Pages serves this folder)
   stats/                    generated from data/ by the build
   assets/js/model.js        every number on the site is calculated here
 scripts/collect.mjs         reads the roster and logs changes
-scripts/discord.mjs         posts username changes to Discord
+scripts/discord.mjs         keeps the username log on Discord
 scripts/build.mjs           cleans the log and writes docs/stats/
 ```
 
