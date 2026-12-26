@@ -44,7 +44,6 @@ jobs:
         run: node scripts/discord.mjs
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
-          DISCORD_TAG_ID: ${{ secrets.DISCORD_TAG_ID }}
 
       - name: Build and publish
         run: |

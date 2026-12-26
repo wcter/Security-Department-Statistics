@@ -2,11 +2,10 @@
 /**
  * Posts new username changes to a Discord forum, one forum post per change.
  *
- *   DISCORD_WEBHOOK   the forum's webhook address
- *   DISCORD_TAG_ID    the number of the tag to put on every post
+ *   DISCORD_WEBHOOK            the forum's webhook address, from the encrypted secrets
+ *   discord.tagId in config    the number of the tag to put on every post
  *
- * Both come from the repository's encrypted secrets. This repository and its run logs
- * are public, so nothing here ever prints the webhook, an address, or a raw error
+ * This repository and its run logs are public, so nothing here ever prints the webhook, an address, or a raw error
  * message, which could contain it.
  *
  * data/discord.json remembers how far along the log we are and the last reference
@@ -54,7 +53,7 @@ export function buildPost({ event, roleName, reference, tag }) {
   };
 }
 
-/** @returns {Promise<{ok: true} | {ok: false, why: string, temporary: boolean}>} */
+/** @returns {Promise<{ok: true, body: object} | {ok: false, why: string, temporary: boolean}>} */
 async function send(fetcher, url, init, wait) {
   for (let attempt = 1; ; attempt++) {
     let res;
@@ -68,8 +67,8 @@ async function send(fetcher, url, init, wait) {
       // It may or may not have arrived, so don't risk posting twice in a row.
       return { ok: false, why: 'Discord could not be reached', temporary: true };
     }
-    if (res.ok) return { ok: true };
     const body = await res.json().catch(() => ({}));
+    if (res.ok) return { ok: true, body };
     if (res.status === 429 && attempt < 5) {
       const seconds = Number(body.retry_after) || 5;
       if (seconds <= 60) { await wait(seconds * 1000 + 250); continue; }
@@ -85,7 +84,7 @@ async function send(fetcher, url, init, wait) {
  *   `problem` is set when somebody has to fix something.
  */
 export async function postUsernameChanges({
-  dataDir, cfg, webhook, tag, checkWebhook = false, fetcher = fetch, wait = sleep, log = console.log,
+  dataDir, cfg, webhook, checkWebhook = false, fetcher = fetch, wait = sleep, log = console.log,
 }) {
   const file = path.join(dataDir, 'discord.json');
   const renames = (await loadNDJSON(path.join(dataDir, 'events.ndjson'))).filter((e) => e.type === 'rename');
@@ -115,12 +114,13 @@ export async function postUsernameChanges({
   if (checkWebhook) {
     const check = await send(fetcher, url, { method: 'GET' }, wait); // looks, posts nothing
     if (!check.ok) return stop(check.why, !check.temporary);
-    log('Discord: the webhook works.');
+    // The last digits are enough to tell forums apart.
+    log(`Discord: the webhook works, for the channel ending in ${String(check.body?.channel_id ?? '????').slice(-4)}.`);
   }
 
-  const tagId = String(tag || '').trim();
-  if (!tagId) return stop('waiting for the DISCORD_TAG_ID secret', false);
-  if (!/^\d{15,21}$/.test(tagId)) return stop('the DISCORD_TAG_ID secret should be a long number and nothing else', true);
+  const tagId = String(cfg.discord?.tagId || '').trim();
+  if (!tagId) return stop('waiting for discord.tagId in config.json', false);
+  if (!/^\d{15,21}$/.test(tagId)) return stop('discord.tagId in config.json should be a long number in quotes', true);
 
   while (state.handled < renames.length) {
     const event = renames[state.handled];
@@ -152,7 +152,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       dataDir: process.env.RGS_DATA_DIR || path.join(ROOT, 'data'),
       cfg: readJSON(path.join(ROOT, 'config.json'), {}),
       webhook: process.env.DISCORD_WEBHOOK,
-      tag: process.env.DISCORD_TAG_ID,
       checkWebhook: process.env.GITHUB_EVENT_NAME !== 'schedule',
     }));
   } catch {

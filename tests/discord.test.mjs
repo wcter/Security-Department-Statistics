@@ -9,15 +9,17 @@ import { postUsernameChanges } from '../scripts/discord.mjs';
 const TOKEN = 'sEcReT-token_123';
 const WEBHOOK = `https://discord.com/api/webhooks/111222333444555666/${TOKEN}`;
 const TAG = '1234567890123456789';
-const cfg = { roster: { hideFromRank: 252, hideDividerRoles: true, alwaysShow: [{ id: 9 }] } };
+const cfg = { discord: { tagId: TAG }, roster: { hideFromRank: 252, hideDividerRoles: true, alwaysShow: [{ id: 9 }] } };
 const at = (n) => new Date(Date.UTC(2027, 0, n)).toISOString();
 const rename = (n, id, from, u) => ({ t: at(n), type: 'rename', id, u, from });
+
+const tagged = (tagId) => ({ cfg: { ...cfg, discord: { tagId } } });
 
 let dir; let calls; let answers; let lines;
 const put = (file, rows) => fs.writeFileSync(path.join(dir, file), rows.map((r) => `${JSON.stringify(r)}\n`).join(''));
 const state = () => JSON.parse(fs.readFileSync(path.join(dir, 'discord.json'), 'utf8'));
 const run = (more = {}) => postUsernameChanges({
-  dataDir: dir, cfg, webhook: WEBHOOK, tag: TAG, wait: async (ms) => { calls.push(`wait ${ms}`); }, log: (l) => lines.push(l),
+  dataDir: dir, cfg, webhook: WEBHOOK, wait: async (ms) => { calls.push(`wait ${ms}`); }, log: (l) => lines.push(l),
   fetcher: async (url, init) => {
     calls.push({ url, method: init.method, body: init.body && JSON.parse(init.body) });
     const answer = answers.shift() ?? { status: 200 };
@@ -76,7 +78,7 @@ test('the rank shown is the one held at the time, and hidden accounts use no num
 });
 
 test('nothing is lost while something is missing or Discord is down', async () => {
-  for (const [more, problem] of [[{ webhook: '' }, false], [{ tag: '' }, false], [{ tag: 'Non-punishment' }, true], [{ webhook: `https://evil.example/${TOKEN}` }, true]]) {
+  for (const [more, problem] of [[{ webhook: '' }, false], [tagged(''), false], [tagged('Non-punishment'), true], [{ webhook: `https://evil.example/${TOKEN}` }, true]]) {
     const r = await run(more);
     assert.deepEqual([r.posted, r.waiting, !!r.problem, calls.length], [0, 1, problem, 0]);
   }
@@ -99,6 +101,8 @@ test('a short rate limit is waited out', async () => {
 });
 
 test('checking the webhook posts nothing', async () => {
-  const r = await run({ checkWebhook: true, tag: '' });
+  answers = [{ status: 200, body: { channel_id: '999888777666554321', token: TOKEN } }];
+  const r = await run({ checkWebhook: true, ...tagged('') });
+  assert.match(lines[0], /channel ending in 4321\.$/);
   assert.deepEqual([calls.map((c) => c.method), r.waiting], [['GET'], 1]);
 });

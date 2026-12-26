@@ -46,10 +46,10 @@ A check that finds nothing new commits nothing, apart from an hourly "still aliv
 
 ### Username changes on Discord
 
-Each new username change is posted to a Discord forum: the new name is the title, and the post gets a tag and a running reference number. It needs two repository secrets, under **Settings, Secrets and variables, Actions**:
+Each new username change is posted to a Discord forum: the new name is the title, and the post gets a tag and a running reference number. It needs:
 
-- `DISCORD_WEBHOOK`: the forum's webhook address. Never put it in a file here.
-- `DISCORD_TAG_ID`: the number of the tag.
+- The webhook: a repository secret named `DISCORD_WEBHOOK`, under **Settings, Secrets and variables, Actions**. Never put it in a file here.
+- The tag: its number, as `discord.tagId` in `config.json`. The number isn't secret.
 
 Without them nothing is posted, and changes wait until both are there. If Discord refuses a post, the run fails after publishing the site, and the change is tried again next time.
 

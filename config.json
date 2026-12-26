@@ -16,6 +16,9 @@
     "leaveGracePeriod": 2,
     "heartbeatMinutes": 55
   },
+  "discord": {
+    "tagId": ""
+  },
   "collection": {
     "pageSize": 100,
     "minRequestGapMs": 2100,
