@@ -2642,3 +2642,16 @@
 {"t":"2026-12-26T02:13:09.262Z","type":"rename","id":2065120096,"u":"JohnAndersonPlays","from":"ericjoshcool"}
 {"t":"2026-12-26T02:13:09.262Z","type":"rename","id":472273336,"u":"j_nkfood","from":"r3stful"}
 {"t":"2026-12-26T08:48:17.275Z","type":"rename","id":98810768,"u":"Glowstricken","from":"Test_Account0780"}
+{"t":"2026-12-26T15:23:02.143Z","type":"join","id":1653082561,"u":"plink_12","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"join","id":1114946495,"u":"arthurgarcia2019","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"join","id":894726855,"u":"matula99","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"join","id":2067495473,"u":"tuanonna9349349","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"rejoin","id":349350952,"u":"Waterxplaz123","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"join","id":1106262805,"u":"TshirtDudeMan","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"rejoin","id":516354803,"u":"Deathskull20100","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"join","id":119492425,"u":"Cop1ed_Username","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"join","id":3038831102,"u":"NvyVortex","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"join","id":526887799,"u":"RealJustSteven","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"join","id":585281166,"u":"morce_cz1","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"rejoin","id":1903096561,"u":"TDHappySmart","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-26T15:23:02.143Z","type":"leave","id":1396027399,"u":"DIO123231","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
