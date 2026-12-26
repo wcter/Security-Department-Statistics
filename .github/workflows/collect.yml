@@ -6,6 +6,11 @@ on:
     # runs when it is busy, so treat this as "as often as GitHub allows".
     - cron: "4,19,34,49 * * * *"
   workflow_dispatch:
+    inputs:
+      test_post:
+        description: Send a test post to Discord
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ["scripts/**", "tests/**", "docs/assets/**", "docs/index.html", "config.json", ".github/workflows/collect.yml"]
@@ -56,6 +61,7 @@ jobs:
         run: node scripts/discord.mjs
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          DISCORD_TEST_POST: ${{ inputs.test_post }}
 
       - name: Remember what was posted
         if: github.ref == 'refs/heads/main'

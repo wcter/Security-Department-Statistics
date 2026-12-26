@@ -106,3 +106,15 @@ test('checking the webhook posts nothing', async () => {
   assert.match(lines[0], /channel ending in 4321\.$/);
   assert.deepEqual([calls.map((c) => c.method), r.waiting], [['GET'], 1]);
 });
+
+test('a test post is clearly marked and uses no reference number', async () => {
+  put('events.ndjson', [rename(1, 1, 'Older', 'Old')]);
+  assert.deepEqual(await run({ testPost: true }), { posted: 0, waiting: 0, problem: null });
+  assert.equal(calls.length, 1);
+  assert.match(calls[0].body.thread_name, /test/);
+  assert.deepEqual(calls[0].body.applied_tags, [TAG]);
+  assert.match(calls[0].body.content, /#UC-TEST/);
+  assert.equal(state().lastReference, 94);
+  answers = [{ status: 400, body: { code: 40066 } }];
+  assert.match((await run({ testPost: true })).problem, /test post failed: .*moderators/);
+});

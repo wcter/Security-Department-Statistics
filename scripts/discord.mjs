@@ -53,6 +53,13 @@ export function buildPost({ event, roleName, reference, tag }) {
   };
 }
 
+/** Made-up names, clearly marked, and no real reference number. */
+export function buildTestPost(tag) {
+  const event = { u: 'Example_Username', from: 'Old_Username', id: 0 };
+  const post = buildPost({ event, roleName: 'Security Guard', reference: 'TEST', tag });
+  return { ...post, thread_name: `${event.u} (test, safe to delete)` };
+}
+
 /** @returns {Promise<{ok: true, body: object} | {ok: false, why: string, temporary: boolean}>} */
 async function send(fetcher, url, init, wait) {
   for (let attempt = 1; ; attempt++) {
@@ -84,7 +91,7 @@ async function send(fetcher, url, init, wait) {
  *   `problem` is set when somebody has to fix something.
  */
 export async function postUsernameChanges({
-  dataDir, cfg, webhook, checkWebhook = false, fetcher = fetch, wait = sleep, log = console.log,
+  dataDir, cfg, webhook, checkWebhook = false, testPost = false, fetcher = fetch, wait = sleep, log = console.log,
 }) {
   const file = path.join(dataDir, 'discord.json');
   const renames = (await loadNDJSON(path.join(dataDir, 'events.ndjson'))).filter((e) => e.type === 'rename');
@@ -122,6 +129,12 @@ export async function postUsernameChanges({
   if (!tagId) return stop('waiting for discord.tagId in config.json', false);
   if (!/^\d{15,21}$/.test(tagId)) return stop('discord.tagId in config.json should be a long number in quotes', true);
 
+  if (testPost) {
+    const sent = await send(fetcher, `${url}?wait=true`, { method: 'POST', body: JSON.stringify(buildTestPost(tagId)) }, wait);
+    if (!sent.ok) return stop(`the test post failed: ${sent.why}`, true);
+    log('Discord: test post sent.');
+  }
+
   while (state.handled < renames.length) {
     const event = renames[state.handled];
     const held = (members.get(event.id)?.h || []).filter(([t]) => t <= event.t).pop();
@@ -153,6 +166,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       cfg: readJSON(path.join(ROOT, 'config.json'), {}),
       webhook: process.env.DISCORD_WEBHOOK,
       checkWebhook: process.env.GITHUB_EVENT_NAME !== 'schedule',
+      testPost: process.env.DISCORD_TEST_POST === 'true',
     }));
   } catch {
     problem = 'something unexpected went wrong in scripts/discord.mjs';

@@ -51,7 +51,7 @@ Each new username change is posted to a Discord forum: the new name is the title
 - The webhook: a repository secret named `DISCORD_WEBHOOK`, under **Settings, Secrets and variables, Actions**. Never put it in a file here.
 - The tag: its number, as `discord.tagId` in `config.json`. The number isn't secret.
 
-Without them nothing is posted, and changes wait until both are there. If Discord refuses a post, the run fails after publishing the site, and the change is tried again next time.
+Without them nothing is posted, and changes wait until both are there. To see what a post looks like, use **Actions, Collect group snapshot, Run workflow** and tick the test post box. If Discord refuses a post, the run fails after publishing the site, and the change is tried again next time.
 
 ### Known mistakes in the raw log
 
