@@ -2638,3 +2638,6 @@
 {"t":"2026-12-25T16:53:26.141Z","type":"join","id":586187214,"u":"Dadadadasasy","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-25T16:53:26.141Z","type":"join","id":11229357948,"u":"Guywhois_verified","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-25T21:55:36.285Z","type":"demote","id":1213260430,"u":"Modified_deception","from":30,"to":20,"fromRoleId":30919798,"roleId":30919761,"fromName":"Security Agent","toName":"Security Cadet","heldDays":121.366}
+{"t":"2026-12-26T02:13:09.262Z","type":"rename","id":612166975,"u":"626obmiwhcs","from":"LucaBookaPartyPooka"}
+{"t":"2026-12-26T02:13:09.262Z","type":"rename","id":2065120096,"u":"JohnAndersonPlays","from":"ericjoshcool"}
+{"t":"2026-12-26T02:13:09.262Z","type":"rename","id":472273336,"u":"j_nkfood","from":"r3stful"}
