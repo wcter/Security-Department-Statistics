@@ -18,7 +18,7 @@
   },
   "discord": {
     "tagId": "1295844681787117619",
-    "list": { "perCheck": 40, "perDay": 120, "stopAfter": 5 }
+    "paused": true
   },
   "collection": {
     "pageSize": 100,

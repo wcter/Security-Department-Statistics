@@ -55,7 +55,7 @@ jobs:
       # After publishing, so it works from the log everyone else sees: a run that started
       # from old data has dropped it by now and can't post a change a second time.
       # This is the only step that can see the webhook, and it never prints it.
-      - name: Post to the Discord username log
+      - name: Post username changes to Discord
         id: discord
         if: github.ref == 'refs/heads/main'
         run: node scripts/discord.mjs

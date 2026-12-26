@@ -1,13 +1,11 @@
 #!/usr/bin/env node
 /**
- * Keeps a numbered username log in a Discord forum, one forum post per entry:
- *
- *   list     everybody who was in the group when the log started, posted a few at a time
- *   join     somebody who joined since then
- *   change   somebody whose username changed
+ * Keeps a numbered log of username changes in a Discord forum, one forum post per entry.
+ * It starts with everybody in the group who had another username before, and after that
+ * adds each new change. People who only ever had one username are not in it.
  *
  *   DISCORD_WEBHOOK      the forum's webhook address, from the encrypted secrets
- *   "discord" in config  the tag's number, and how fast the list is posted
+ *   "discord" in config  the tag's number, and "paused" to hold everything back
  *
  * This repository and its run logs are public, so nothing here ever prints the webhook,
  * an address, or a raw error message, which could contain it.
@@ -28,8 +26,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LINE = '▬'.repeat(30);
 const NOTE = '-# Note: these entries are for everybody in the group currently and do not represent a live update';
 const SILENT = 1 << 12; // no push or desktop notification
-const LIVE_PER_CHECK = 50;
-const DAY = 24 * 60 * 60 * 1000;
+const MAX_PER_CHECK = 100;
 const WEBHOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/(\d+)\/([\w-]+)$/;
 
 /** What Discord's error numbers mean here. */
@@ -55,25 +52,20 @@ export function chain(names, room = 1500) {
   return `${dropped ? '… -> ' : ''}${list.join(' -> ')}`;
 }
 
-export function buildPost({ kind, names, id, roleName, reference, tag }) {
+export function buildPost({ names, id, roleName, reference, tag, backlog = false }) {
   const username = names.at(-1);
-  const reason = {
-    list: `Username log: ${chain(names)}`,
-    join: `Joined the group: ${chain(names)}`,
-    change: `Username change: ${chain(names)}`,
-  }[kind];
   return {
     thread_name: username,
     applied_tags: [tag],
     allowed_mentions: { parse: [] }, // a name can never ping anyone
-    ...(kind === 'list' ? { flags: SILENT } : {}),
+    ...(backlog ? { flags: SILENT } : {}),
     content: [
       `**Member:** ${plain(username)} (${id}), ${plain(roleName)}`,
       LINE,
       `**Reference ID:** #UC-${reference}`,
       LINE,
-      `**Reason:** ${reason}`,
-      ...(kind === 'list' ? [NOTE] : []),
+      `**Reason:** Username Change: ${chain(names)}`,
+      ...(backlog ? [NOTE] : []),
     ].join('\n'),
   };
 }
@@ -81,40 +73,25 @@ export function buildPost({ kind, names, id, roleName, reference, tag }) {
 /** Made-up names, clearly marked, and no real reference number. */
 export function buildTestPost(tag) {
   const post = buildPost({
-    kind: 'change', names: ['Old_Username', 'Example_Username'], id: 0, roleName: 'Security Guard', reference: 'TEST', tag,
+    names: ['First_Username', 'Second_Username', 'Third_Username'], id: 0, roleName: 'Security Guard', reference: 'TEST', tag, backlog: true,
   });
-  return { ...post, thread_name: 'Example_Username (test, safe to delete)' };
+  return { ...post, thread_name: 'Third_Username (test, safe to delete)' };
 }
 
-/** What is not in the log yet: news first, oldest first, then the list from the top rank down. */
-export function findEntries({ members, events, vis, entries, startedAt }) {
+/** Username changes that are not in the log yet, oldest first. */
+export function findChanges({ members, vis, entries, startedAt }) {
   const logged = new Map(entries.map((e) => [e.id, e.u])); // the latest entry wins
-  const joined = new Map();
-  const renamed = new Map();
-  for (const e of events) {
-    if (e.t <= startedAt) continue;
-    if (e.type === 'join' || e.type === 'rejoin') joined.set(e.id, e.t);
-    if (e.type === 'rename') renamed.set(e.id, e.t);
-  }
-  const news = [];
-  const list = [];
+  const changes = [];
   for (const m of members) {
     if (m.left || vis.isHidden(m.id, m.ri)) continue; // the same people as on the site
-    // Every username seen since the tracker started. Roblox no longer shares older ones.
-    const known = [...(m.names || []).map(([, name]) => name), m.u];
-    if (logged.has(m.id)) {
-      const last = logged.get(m.id);
-      if (last === m.u) continue;
-      const from = known.lastIndexOf(last);
-      news.push({ kind: 'change', m, t: renamed.get(m.id) || '', names: from < 0 ? [last, m.u] : known.slice(from) });
-    } else if (joined.has(m.id)) news.push({ kind: 'join', m, t: joined.get(m.id), names: known });
-    else if (renamed.has(m.id)) news.push({ kind: 'change', m, t: renamed.get(m.id), names: known });
-    else list.push({ kind: 'list', m, names: known });
+    const last = logged.get(m.id);
+    const before = m.names || [];
+    if (!before.length || last === m.u) continue;
+    const names = [...before.map(([, name]) => name), m.u];
+    const t = before.at(-1)[0];
+    changes.push({ m, t, names: names.slice(Math.max(0, names.lastIndexOf(last))), backlog: t <= startedAt });
   }
-  const rank = (e) => vis.byId.get(e.m.ri)?.rank ?? 0;
-  news.sort((a, b) => a.t.localeCompare(b.t) || a.m.id - b.m.id);
-  list.sort((a, b) => rank(b) - rank(a) || a.m.u.toLowerCase().localeCompare(b.m.u.toLowerCase()) || a.m.id - b.m.id);
-  return { news, list };
+  return changes.sort((a, b) => a.t.localeCompare(b.t) || a.m.id - b.m.id);
 }
 
 /** @returns {Promise<{ok: true, body: object} | {ok: false, why: string, temporary: boolean}>} */
@@ -147,7 +124,7 @@ async function send(fetcher, url, init, wait) {
  * @returns {Promise<{posted: number, waiting: number, problem: string|null}>}
  *   `problem` is set when somebody has to fix something.
  */
-export async function postEntries({
+export async function postChanges({
   dataDir, cfg, webhook, checkWebhook = false, testPost = false,
   fetcher = fetch, wait = sleep, log = console.log, now = () => new Date(),
 }) {
@@ -161,12 +138,10 @@ export async function postEntries({
 
   const entries = await loadNDJSON(logFile);
   const vis = buildVisibility(readJSON(path.join(dataDir, 'roles.json'), []), cfg.roster);
-  const { news, list } = findEntries({
-    members: await loadNDJSON(path.join(dataDir, 'members.ndjson')),
-    events: await loadNDJSON(path.join(dataDir, 'events.ndjson')),
-    vis, entries, startedAt,
+  const changes = findChanges({
+    members: await loadNDJSON(path.join(dataDir, 'members.ndjson')), vis, entries, startedAt,
   });
-  const result = { posted: 0, waiting: news.length + list.length, problem: null };
+  const result = { posted: 0, waiting: changes.length, problem: null };
   const stop = (why, needsFixing) => {
     log(`Discord: ${why}. ${result.posted} posted, ${result.waiting} waiting.`);
     if (needsFixing) result.problem = why;
@@ -196,23 +171,17 @@ export async function postEntries({
     log('Discord: test post sent.');
   }
 
-  // Discord limits how many posts can be active in a server at once. Filling that up would
-  // keep everybody else from posting, so the list goes out slowly.
-  const { perCheck = 40, perDay = 120, stopAfter = null } = cfg.discord?.list || {};
-  const listed = entries.filter((e) => e.kind === 'list');
-  const today = listed.filter((e) => now() - Date.parse(e.t) < DAY).length;
-  const room = Math.max(0, Math.min(perCheck, perDay - today, stopAfter === null ? Infinity : stopAfter - listed.length));
+  if (cfg.discord.paused) return stop('paused in config.json', false);
 
   let reference = entries.reduce((max, e) => Math.max(max, e.n), 0);
-  for (const entry of [...news.slice(0, LIVE_PER_CHECK), ...list.slice(0, room)]) {
-    const { kind, m, names } = entry;
+  for (const { m, names, backlog } of changes.slice(0, MAX_PER_CHECK)) {
     const role = vis.byId.get(m.ri);
     const sent = await post(buildPost({
-      kind, names, id: m.id, tag: tagId, reference: reference + 1, roleName: !role || role.isBase ? 'No rank' : role.name,
+      names, backlog, id: m.id, tag: tagId, reference: reference + 1, roleName: !role || role.isBase ? 'No rank' : role.name,
     }));
     if (!sent.ok) return stop(sent.why, !sent.temporary);
     reference++;
-    appendNDJSON(logFile, [{ n: reference, t: now().toISOString(), kind, id: m.id, u: m.u }]);
+    appendNDJSON(logFile, [{ n: reference, t: now().toISOString(), id: m.id, u: m.u }]);
     result.posted++;
     result.waiting--;
   }
@@ -223,7 +192,7 @@ export async function postEntries({
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   let problem;
   try {
-    ({ problem } = await postEntries({
+    ({ problem } = await postChanges({
       dataDir: process.env.RGS_DATA_DIR || path.join(ROOT, 'data'),
       cfg: readJSON(path.join(ROOT, 'config.json'), {}),
       webhook: process.env.DISCORD_WEBHOOK,

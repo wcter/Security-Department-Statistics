@@ -44,20 +44,16 @@ A GitHub workflow asks to run every 15 minutes. GitHub delays and skips schedule
 
 A check that finds nothing new commits nothing, apart from an hourly "still alive" update. The site shows when the group was last checked, and says so when that is more than 6 hours ago.
 
-### Username log on Discord
+### Username changes on Discord
 
-A Discord forum gets one numbered post per entry: `#UC-1`, `#UC-2` and so on. There are three kinds:
+A Discord forum gets one numbered post per username change: `#UC-1`, `#UC-2` and so on. It starts with everybody in the group who had another username since the tracker began, and after that adds each new change. People who only ever had one username are not in it.
 
-- **The list:** everybody who was in the group when the log started, with every username the tracker has seen them use. It goes out slowly, because Discord limits how many posts can be active in a server at once.
-- **Joins:** everybody who joined since then.
-- **Username changes.**
-
-`data/discord-log.ndjson` is the tracker: one line for every entry Discord accepted. Whatever is not in it yet gets posted, so nothing is logged twice, and what could not be posted is tried again on the next check. Somebody who comes back under the same username is not logged again.
+`data/discord-log.ndjson` records every entry Discord accepted. Whatever is not in it yet gets posted, so nothing is logged twice, and what could not be posted is tried again on the next check.
 
 It needs:
 
 - The webhook: a repository secret named `DISCORD_WEBHOOK`, under **Settings, Secrets and variables, Actions**. Never put it in a file here.
-- `discord` in `config.json`: the tag's number (`tagId`, not secret) and the pace of the list (`perCheck`, `perDay`). `stopAfter` pauses the list after that many entries.
+- `discord` in `config.json`: the tag's number (`tagId`, not secret). Set `paused` to `true` to hold everything back.
 
 To see what a post looks like, use **Actions, Collect group snapshot, Run workflow** and tick the test post box. If Discord refuses a post, the run fails after publishing the site.
 
@@ -74,7 +70,7 @@ docs/                       the website (GitHub Pages serves this folder)
   stats/                    generated from data/ by the build
   assets/js/model.js        every number on the site is calculated here
 scripts/collect.mjs         reads the roster and logs changes
-scripts/discord.mjs         keeps the username log on Discord
+scripts/discord.mjs         posts username changes to Discord
 scripts/build.mjs           cleans the log and writes docs/stats/
 ```
 

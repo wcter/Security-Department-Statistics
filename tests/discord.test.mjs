@@ -1,18 +1,21 @@
-/** The username log on Discord, against a stand-in for Discord. */
+/** Username changes on Discord, against a stand-in for Discord. */
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { postEntries, chain } from '../scripts/discord.mjs';
+import { postChanges, chain } from '../scripts/discord.mjs';
 
 const TOKEN = 'sEcReT-token_123';
 const WEBHOOK = `https://discord.com/api/webhooks/111222333444555666/${TOKEN}`;
 const TAG = '1234567890123456789';
 const LINE = '▬'.repeat(30);
 const START = '2027-01-10T00:00:00.000Z';
-const roster = { hideFromRank: 252, hideDividerRoles: true, alwaysShow: [{ id: 9 }] };
-const setup = (list = {}, tagId = TAG) => ({ discord: { tagId, list }, roster });
+const EARLY = '2027-01-02T00:00:00.000Z';
+const NEW = '2027-01-10T05:00:00.000Z';
+const setup = (discord = {}) => ({
+  discord: { tagId: TAG, ...discord }, roster: { hideFromRank: 252, hideDividerRoles: true, alwaysShow: [{ id: 9 }] },
+});
 
 let dir; let calls; let answers; let lines; let clock;
 const file = (name) => path.join(dir, name);
@@ -21,7 +24,7 @@ const tracker = () => (fs.existsSync(file('discord-log.ndjson'))
   ? fs.readFileSync(file('discord-log.ndjson'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []);
 const posts = () => calls.filter((c) => c.method === 'POST').map((c) => c.body);
 const titles = () => posts().map((p) => `${p.content.match(/#UC-\w+/)[0]} ${p.thread_name}`);
-const run = (more = {}) => postEntries({
+const run = (more = {}) => postChanges({
   dataDir: dir, cfg: setup(), webhook: WEBHOOK, log: (l) => lines.push(l), now: () => new Date(clock),
   wait: async (ms) => { calls.push(`wait ${ms}`); },
   fetcher: async (url, init) => {
@@ -43,19 +46,18 @@ beforeEach(() => {
   ]));
   fs.writeFileSync(file('discord.json'), JSON.stringify({ startedAt: START }));
   put('members.ndjson', [
-    person(1, 'zed'), person(2, 'council', 252), person(3, 'My_Name', 140, [[START, 'First'], [START, 'Middle']]),
-    { ...person(4, 'gone'), left: START }, person(5, 'Abe'), person(9, 'boss', 252),
+    person(1, 'only_one_name'), person(2, 'council', 252, [[EARLY, 'x']]), { ...person(4, 'gone', 101, [[EARLY, 'y']]), left: EARLY },
+    person(3, 'My_Name', 140, [[EARLY, 'First'], [START, 'Middle']]), person(9, 'boss', 252, [[EARLY, 'old_boss']]),
   ]);
-  put('events.ndjson', []);
 });
 afterEach(() => {
   assert.ok(!lines.join('\n').includes(TOKEN) && !lines.join('\n').includes('webhooks/'), 'the webhook must never be printed');
   fs.rmSync(dir, { recursive: true, force: true });
 });
 
-test('the list: everybody once, top rank first, hidden accounts and leavers left out', async () => {
-  assert.deepEqual(await run(), { posted: 4, waiting: 0, problem: null });
-  assert.deepEqual(titles(), ['#UC-1 boss', '#UC-2 My_Name', '#UC-3 Abe', '#UC-4 zed']);
+test('it starts with everybody who had another username, and nobody else', async () => {
+  assert.deepEqual(await run(), { posted: 2, waiting: 0, problem: null });
+  assert.deepEqual(titles(), ['#UC-1 boss', '#UC-2 My_Name']);
   assert.equal(calls[1].url, `https://discord.com/api/v10/webhooks/111222333444555666/${TOKEN}?wait=true`);
   assert.deepEqual(posts()[1], {
     thread_name: 'My_Name',
@@ -64,47 +66,47 @@ test('the list: everybody once, top rank first, hidden accounts and leavers left
     flags: 4096,
     content: [
       '**Member:** My\\_Name (3), Security Guard', LINE, '**Reference ID:** #UC-2', LINE,
-      '**Reason:** Username log: `First` -> `Middle` -> `My_Name`',
+      '**Reason:** Username Change: `First` -> `Middle` -> `My_Name`',
       '-# Note: these entries are for everybody in the group currently and do not represent a live update',
     ].join('\n'),
   });
   await run();
-  assert.equal(posts().length, 4, 'a second check posts nothing again');
-  assert.deepEqual(tracker()[1], { n: 2, t: '2027-01-11T00:00:00.000Z', kind: 'list', id: 3, u: 'My_Name' });
+  assert.equal(posts().length, 2, 'a second check posts nothing again');
+  assert.deepEqual(tracker()[1], { n: 2, t: '2027-01-11T00:00:00.000Z', id: 3, u: 'My_Name' });
 });
 
-test('joins and new usernames come first, carry on the count and have no note', async () => {
-  put('discord-log.ndjson', [{ n: 7, t: START, kind: 'list', id: 3, u: 'My_Name' }, { n: 8, t: START, kind: 'list', id: 9, u: 'boss' }]);
+test('a new change carries on the count, starts at the last logged name and has no note', async () => {
+  put('discord-log.ndjson', [{ n: 7, t: START, id: 3, u: 'Middle' }, { n: 8, t: START, id: 9, u: 'boss' }]);
   put('members.ndjson', [
-    person(1, 'zed'), person(3, 'Newest', 140, [[START, 'Middle'], [START, 'My_Name'], [START, 'Newer']]), person(6, 'fresh', 101, [[START, 'old_fresh']]), person(9, 'boss', 252),
-  ]);
-  put('events.ndjson', [
-    { t: '2027-01-10T01:00:00.000Z', type: 'join', id: 6 }, { t: '2027-01-10T02:00:00.000Z', type: 'rename', id: 3 },
-    { t: '2027-01-10T03:00:00.000Z', type: 'rejoin', id: 9 }, // already logged under the same name
+    person(1, 'Second', 101, [[NEW, 'only_one_name']]), person(9, 'boss', 252, [[EARLY, 'old_boss']]), person(6, 'just_joined'),
+    person(3, 'Newest', 140, [[EARLY, 'First'], [START, 'Middle'], ['2027-01-10T06:00:00.000Z', 'My_Name']]),
   ]);
   await run();
-  assert.deepEqual(titles(), ['#UC-9 fresh', '#UC-10 Newest', '#UC-11 zed']);
-  assert.match(posts()[0].content, /\*\*Reason:\*\* Joined the group: `old_fresh` -> `fresh`$/);
-  assert.match(posts()[1].content, /\*\*Reason:\*\* Username change: `My_Name` -> `Newer` -> `Newest`$/);
+  assert.deepEqual(titles(), ['#UC-9 Second', '#UC-10 Newest']);
+  assert.match(posts()[0].content, /\*\*Reason:\*\* Username Change: `only_one_name` -> `Second`$/);
+  assert.match(posts()[1].content, /\*\*Reason:\*\* Username Change: `Middle` -> `My_Name` -> `Newest`$/);
   assert.equal(posts()[0].flags, undefined);
 });
 
-test('the list keeps to its pace and can be paused', async () => {
-  assert.equal((await run({ cfg: setup({ stopAfter: 0 }) })).posted, 0);
-  assert.equal((await run({ cfg: setup({ perCheck: 1, perDay: 3 }) })).posted, 1);
-  assert.equal((await run({ cfg: setup({ perCheck: 9, perDay: 3 }) })).posted, 2);
-  clock += 23 * 3600e3;
-  assert.equal((await run({ cfg: setup({ perCheck: 9, perDay: 3 }) })).posted, 0);
-  clock += 2 * 3600e3;
-  assert.deepEqual(await run({ cfg: setup({ perCheck: 9, perDay: 3 }) }), { posted: 1, waiting: 0, problem: null });
+test('paused holds everything back except a test post', async () => {
+  const paused = { cfg: setup({ paused: true }) };
+  assert.deepEqual(await run(paused), { posted: 0, waiting: 2, problem: null });
+  assert.equal(calls.length, 0);
+  answers = [{ status: 200, body: { channel_id: '999888777666554321', token: TOKEN } }];
+  await run({ ...paused, checkWebhook: true, testPost: true });
+  assert.match(lines[1], /channel ending in 4321\.$/);
+  assert.deepEqual(calls.map((c) => c.method), ['GET', 'POST']);
+  assert.match(posts()[0].thread_name, /test/);
+  assert.match(posts()[0].content, /#UC-TEST/);
+  assert.deepEqual(tracker(), []);
 });
 
 test('nothing is lost or repeated while something is missing or Discord is down', async () => {
   for (const [more, problem] of [
-    [{ webhook: '' }, false], [{ cfg: setup({}, '') }, false], [{ cfg: setup({}, 'Non-punishment') }, true], [{ webhook: `https://evil.example/${TOKEN}` }, true],
+    [{ webhook: '' }, false], [{ cfg: setup({ tagId: '' }) }, false], [{ cfg: setup({ tagId: 'Non-punishment' }) }, true], [{ webhook: `https://evil.example/${TOKEN}` }, true],
   ]) {
     const r = await run(more);
-    assert.deepEqual([r.posted, r.waiting, !!r.problem, calls.length], [0, 4, problem, 0]);
+    assert.deepEqual([r.posted, r.waiting, !!r.problem, calls.length], [0, 2, problem, 0]);
   }
   for (const [answer, problem] of [
     [new Error(`fetch failed ${WEBHOOK}`), false], [{ status: 503 }, false], [{ status: 429, body: { retry_after: 900 } }, false],
@@ -112,29 +114,19 @@ test('nothing is lost or repeated while something is missing or Discord is down'
   ]) {
     answers = [answer];
     const r = await run();
-    assert.deepEqual([r.posted, r.waiting, !!r.problem], [0, 4, problem]);
+    assert.deepEqual([r.posted, r.waiting, !!r.problem], [0, 2, problem]);
   }
   calls = [];
-  answers = [{ status: 200 }, { status: 200 }, { status: 503 }];
-  assert.equal((await run()).posted, 2);
-  assert.equal((await run()).posted, 2);
-  assert.deepEqual(tracker().map((e) => [e.n, e.id]), [[1, 9], [2, 3], [3, 5], [4, 1]]);
+  answers = [{ status: 200 }, { status: 503 }];
+  assert.equal((await run()).posted, 1);
+  assert.equal((await run()).posted, 1);
+  assert.deepEqual(tracker().map((e) => [e.n, e.id]), [[1, 9], [2, 3]]);
 });
 
 test('a short rate limit is waited out', async () => {
   answers = [{ status: 429, body: { retry_after: 1.5 } }];
-  assert.equal((await run({ cfg: setup({ perCheck: 1 }) })).posted, 1);
-  assert.deepEqual(calls.map((c) => c.method ?? c), ['POST', 'wait 1750', 'POST']);
-});
-
-test('checking the webhook and sending a test post leave the log alone', async () => {
-  answers = [{ status: 200, body: { channel_id: '999888777666554321', token: TOKEN } }];
-  await run({ checkWebhook: true, testPost: true, cfg: setup({ stopAfter: 0 }) });
-  assert.match(lines[0], /channel ending in 4321\.$/);
-  assert.deepEqual(calls.map((c) => c.method), ['GET', 'POST']);
-  assert.match(posts()[0].thread_name, /test/);
-  assert.match(posts()[0].content, /#UC-TEST/);
-  assert.deepEqual(tracker(), []);
+  assert.equal((await run()).posted, 2);
+  assert.deepEqual(calls.map((c) => c.method ?? c), ['POST', 'wait 1750', 'POST', 'POST']);
 });
 
 test('a very long history still fits in one Discord message', () => {
