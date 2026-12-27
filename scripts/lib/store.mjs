@@ -43,8 +43,11 @@ export async function* readNDJSON(file) {
     try {
       yield JSON.parse(trimmed);
     } catch {
-      // One corrupt line shouldn't nuke a year of history.
-      console.warn(`[store] skipping malformed line ${lineNo} in ${file}`);
+      // Skipping it would quietly drop a person's history, or post something twice. The
+      // last good version is in git, so stop and let somebody look.
+      const err = new Error(`${path.basename(file)} is damaged at line ${lineNo}`);
+      err.damagedFile = true;
+      throw err;
     }
   }
 }

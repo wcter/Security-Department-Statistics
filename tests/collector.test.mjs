@@ -18,8 +18,8 @@ const ROLES = [
 const INTERN = 101, CADET = 120, GUARD = 140, COUNCIL = 252, OVERSEER = 253, MEMBER = 100;
 
 const hashOf = (id) => String(id).padStart(32, 'A');
-const api = { names: null, zeroCounts: false, cutShort: null, pictures: false, asked: 0, roster: {}, limited: new Set(), limitOnce: 0 };
-const user = (id) => ({ userId: id, username: api.names ? api.names(id) : `user${id}`, displayName: `User ${id}` });
+const api = { names: null, zeroCounts: false, cutShort: null, pictures: false, asked: 0, roster: {}, limited: new Set(), limitOnce: 0, failFirst: {} };
+const user = (id) => ({ userId: id, username: api.names ? api.names(id) : `user${id}`, displayName: api.names ? api.names(id) : `User ${id}` });
 
 let server; let dir; let collect;
 const HOUR = 3600e3;
@@ -44,6 +44,7 @@ before(async () => {
     if (!m) return send({ id: 7, name: 'Test group', memberCount: everyone.length });
     const roleId = Number(m[1]);
     if (api.limited.has(roleId)) return send({}, 429);
+    if (api.failFirst[roleId]-- > 0) return send({}, 500);
     const list = roleId === MEMBER ? everyone : api.roster[roleId] || [];
     const from = Number(url.searchParams.get('cursor') || 0);
     if (from && api.cutShort?.role === roleId) return send(api.cutShort.missing ? {} : { data: [], nextPageCursor: null }, api.cutShort.missing ? 404 : 200);
@@ -59,7 +60,7 @@ before(async () => {
 after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 beforeEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
-  Object.assign(api, { roster: { [INTERN]: [1, 2, 3], [CADET]: [4], [OVERSEER]: [9] }, limited: new Set(), limitOnce: 0, pictures: false, asked: 0, cutShort: null, names: null, zeroCounts: false });
+  Object.assign(api, { roster: { [INTERN]: [1, 2, 3], [CADET]: [4], [OVERSEER]: [9] }, limited: new Set(), limitOnce: 0, failFirst: {}, pictures: false, asked: 0, cutShort: null, names: null, zeroCounts: false });
 });
 
 const cfg = {
@@ -97,7 +98,7 @@ test('blank usernames, or a crowd renamed at once, are not believed', async () =
   for (const names of [() => '', () => null, (id) => `wrong${id}`]) {
     api.names = names;
     assert.deepEqual(types(await run()), []);
-    assert.equal(member(4).u, 'user4');
+    assert.deepEqual([member(4).u, member(4).d], ['user4', 'User 4']);
   }
   api.names = () => '';
   api.roster = { [INTERN]: [...crowd, 4], [CADET]: [] };
@@ -157,6 +158,21 @@ test('a rate-limited role never demotes the people in it', async () => {
   assert.equal(member(9).ri, OVERSEER);
   api.limited.clear();
   assert.deepEqual((await run()).events, []);
+});
+
+test('someone holding two roles is not demoted while the higher one cannot be read', async () => {
+  api.roster = { [INTERN]: [1, 4], [CADET]: [4] };
+  await run();
+  api.limited.add(CADET);
+  for (let i = 0; i < 6; i++) assert.deepEqual((await run()).events, []);
+  assert.equal(member(4).ri, CADET);
+});
+
+test('a role that fails is read again at the end', async () => {
+  api.failFirst = { [CADET]: 2 }; // both tries of the first round
+  const r = await run();
+  assert.equal(r.complete, true);
+  assert.equal(member(4).ri, CADET);
 });
 
 test('a short burst of rate limiting is waited out', async () => {
@@ -225,6 +241,20 @@ test('a list that stops halfway is a failed read, not people leaving', async () 
   api.cutShort = null;
   const r = await run();
   assert.deepEqual([r.complete, r.events], [true, []]);
+});
+
+test('a damaged or emptied members file stops the check instead of starting over', async () => {
+  await run();
+  await run();
+  const file = path.join(dir, 'members.ndjson');
+  const good = fs.readFileSync(file, 'utf8');
+  for (const [bad, why] of [['', /empty/], [good.slice(0, -10), /damaged at line 5/], [good.replace('\n', '\n<<<<<<< HEAD\n'), /damaged at line 2/]]) {
+    fs.writeFileSync(file, bad);
+    await assert.rejects(run(), why);
+    assert.equal(fs.readFileSync(file, 'utf8'), bad, 'left as it is');
+  }
+  fs.writeFileSync(file, good);
+  assert.deepEqual((await run()).events, []);
 });
 
 test('an empty roster is refused', async () => {

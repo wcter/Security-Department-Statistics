@@ -54,7 +54,7 @@ A Discord forum gets one numbered post per username change: `#UC-1`, `#UC-2` and
 
 `data/discord-log.ndjson` records every entry Discord accepted. Whatever is not in it yet gets posted, so nothing is logged twice, and what could not be posted is tried again on the next check.
 
-If Discord gives no answer, a post may or may not have arrived. It is then marked `"unsure": true` instead of being posted again, and you get an email with its number. If it is not in the forum, delete its line from `data/discord-log.ndjson` and the next check posts it.
+If Discord gives no answer, a post may or may not have arrived. It is then marked `"unsure": true` instead of being posted again, and you get an email with its number. If it is not in the forum, delete its line from `data/discord-log.ndjson` and the next check posts it. If more than five lines disappear at once, nothing is posted until they are back, because that looks like a damaged file.
 
 It needs:
 
@@ -62,6 +62,10 @@ It needs:
 - `discord` in `config.json`: the tag's number (`tagId`, not secret). Set `paused` to `true` to hold everything back.
 
 To see what a post looks like, use **Actions, Collect group snapshot, Run workflow** and tick the test post box. If something needs your attention, the run fails after publishing the site, and GitHub emails you. The same problem is reported once a day at most.
+
+### If a data file gets damaged
+
+The check stops, the site stays as it was, and GitHub emails you which file and line. Nothing is lost: open the file on GitHub, choose **History**, and put the last good version back. The next check catches up from there.
 
 ### Known mistakes in the raw log
 
@@ -85,7 +89,7 @@ scripts/build.mjs           cleans the log and writes docs/stats/
 Needs Node 20 or newer and nothing else.
 
 ```bash
-npm test          # collector, cleaning and calculations
+npm test          # collector, Discord, cleaning and calculations
 npm run build     # regenerate docs/stats/ from data/
 npm run serve     # preview at http://localhost:8080
 npm run collect   # one real check against Roblox, about 80 seconds

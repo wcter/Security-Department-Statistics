@@ -19,7 +19,11 @@ const dateFmt = (opts) => {
 const shortDate = dateFmt({ month: 'short', day: 'numeric' });
 const fullDate = dateFmt({ month: 'short', day: 'numeric', year: 'numeric' });
 const weekday = dateFmt({ weekday: 'long', month: 'short', day: 'numeric' });
-const isoDay = (t) => new Date(t * 1000).toLocaleDateString('en-CA'); // 2026-12-24
+/** 2026-12-24, whatever the viewer's language. */
+const isoDay = (t) => {
+  const d = new Date(t * 1000);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+};
 const monthName = dateFmt({ month: 'short' });
 const year = dateFmt({ year: 'numeric' });
 const clock = dateFmt({ hour: 'numeric', minute: '2-digit' });
@@ -307,7 +311,8 @@ const TYPES = {
 PAGES.activity = () => {
   const type = TYPES[param('type')] ? param('type') : '';
   const rank = param('rank');
-  const since = Number(param('since')) || null;
+  const asked = Number(param('since'));
+  const since = asked > 0 && asked <= db.now ? asked : null;
   const picked = pickedDays();
   const from = picked?.from ?? since ?? buildPeriod(days(), db.now, db.status.trackingSince).from;
   const list = db.events.filter((e) => e.t >= from && (!picked || e.t < picked.to)

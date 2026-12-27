@@ -30,6 +30,8 @@ export class RobloxClient {
     // Global cooldown: when one request gets 429'd, every other in-flight worker
     // waits too. Without this, a pool of N workers just burns N retries per limit.
     this._cooldownUntil = 0;
+    // Stop well before the workflow's 20 minutes run out, so what was read still counts.
+    this.deadline = Date.now() + (opts.giveUpAfterMs ?? 10 * 60000);
     this._nextSlot = 0;
   }
 
@@ -50,74 +52,46 @@ export class RobloxClient {
     this._cooldownUntil = Math.max(this._cooldownUntil, Date.now() + ms);
   }
 
-  async request(url, init = {}) {
-    let attempt = 0;
+  /**
+   * A dropped connection, an error page, half an answer: with Roblox any of it can be a
+   * hiccup, so everything is tried again except a 404.
+   */
+  async request(url) {
     let backoff = this.baseBackoff;
 
-    for (;;) {
+    for (let attempt = 1; ; attempt++) {
       await this._takeTurn();
+      if (Date.now() > this.deadline) throw new Error(`Out of time: ${url}`);
 
       const ctl = new AbortController();
       const timer = setTimeout(() => ctl.abort(), this.timeout);
-
+      let waitMs = jitter(backoff);
+      let why;
       try {
         this.stats.requests++;
-        const res = await fetch(url, {
-          ...init,
-          signal: ctl.signal,
-          headers: {
-            accept: 'application/json',
-            'user-agent': UA,
-            ...(init.body ? { 'content-type': 'application/json' } : {}),
-            ...(init.headers || {}),
-          },
-        });
-        clearTimeout(timer);
-
+        const res = await fetch(url, { signal: ctl.signal, headers: { accept: 'application/json', 'user-agent': UA } });
+        if (res.status === 404) return null;
+        if (res.ok) return await res.json(); // the timer covers this too: an answer can stall halfway
+        why = `HTTP ${res.status}`;
+        res.body?.cancel().catch(() => {});
         if (res.status === 429) {
           this.stats.rateLimited++;
-          const retryAfter = Number(res.headers.get('retry-after'));
-          const waitMs = Number.isFinite(retryAfter) && retryAfter > 0
-            ? Math.max(retryAfter * 1000, jitter(backoff))
-            : jitter(backoff);
-          this._cooldown(waitMs);
-          if (++attempt > this.maxRetries) throw new Error(`429 after ${attempt} attempts: ${url}`);
-          this.stats.retries++;
-          backoff = Math.min(backoff * 2, this.maxBackoff);
-          continue;
+          const asked = Number(res.headers.get('retry-after')) * 1000 || 0;
+          waitMs = Math.max(waitMs, Math.min(asked, this.maxBackoff));
         }
-
-        if (res.status === 404) return null;
-
-        if (res.status >= 500 || res.status === 408) {
-          if (++attempt > this.maxRetries) throw new Error(`HTTP ${res.status}: ${url}`);
-          this.stats.retries++;
-          await sleep(jitter(backoff));
-          backoff = Math.min(backoff * 2, this.maxBackoff);
-          continue;
-        }
-
-        if (!res.ok) {
-          const body = await res.text().catch(() => '');
-          throw new Error(`HTTP ${res.status} ${url} :: ${body.slice(0, 300)}`);
-        }
-
-        return await res.json();
       } catch (err) {
+        why = ctl.signal.aborted ? 'No answer in time' : err.cause?.code || err.message;
+      } finally {
         clearTimeout(timer);
-        const transient =
-          err.name === 'AbortError' ||
-          err.name === 'TimeoutError' ||
-          /fetch failed|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|network/i.test(String(err.message));
-
-        if (!transient || ++attempt > this.maxRetries) {
-          this.stats.errors++;
-          throw err;
-        }
-        this.stats.retries++;
-        await sleep(jitter(backoff));
-        backoff = Math.min(backoff * 2, this.maxBackoff);
       }
+
+      if (attempt > this.maxRetries) {
+        this.stats.errors++;
+        throw new Error(`${why} after ${attempt} attempts: ${url}`);
+      }
+      this.stats.retries++;
+      this._cooldown(waitMs);
+      backoff = Math.min(backoff * 2, this.maxBackoff);
     }
   }
 

@@ -37,6 +37,8 @@ const run = (more = {}) => postChanges({
 });
 const person = (id, u, ri = 101, names = []) => ({ id, u, ri, left: null, names });
 
+const parse = (text) => text.split('\n').filter(Boolean).map((l) => JSON.parse(l));
+
 beforeEach(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'discord-'));
   [calls, answers, lines] = [[], [], []];
@@ -101,6 +103,23 @@ test('paused holds everything back except a test post', async () => {
   assert.deepEqual(tracker(), []);
 });
 
+test('a deleted webhook or a failed test post is reported, and nothing else is sent', async () => {
+  const gone = { status: 404, body: { code: 10015 } };
+  answers = [gone];
+  assert.deepEqual(await run({ checkWebhook: true }), { posted: 0, waiting: 2, problem: 'the webhook no longer exists' });
+  answers = [gone];
+  assert.match((await run({ testPost: true })).problem, /^the test post failed: the webhook no longer exists$/);
+  assert.equal(calls.length, 2);
+  assert.equal((await run({ checkWebhook: true, testPost: true })).posted, 2, 'both fine: carries on with the real ones');
+});
+
+test('someone without a rank is logged as such', async () => {
+  put('members.ndjson', [person(5, 'New', 100, [[EARLY, 'Old']])]);
+  fs.writeFileSync(file('roles.json'), JSON.stringify([{ id: 100, name: 'Member', rank: 1, isBase: true }]));
+  await run();
+  assert.match(posts()[0].content, /^\*\*Member:\*\* New \(5\), No rank\n/);
+});
+
 test('nothing is lost or repeated while something is missing or Discord is down', async () => {
   for (const [more, problem] of [
     [{ webhook: '' }, false], [{ cfg: setup({ tagId: '' }) }, false], [{ cfg: setup({ tagId: 'Non-punishment' }) }, true], [{ webhook: `https://evil.example/${TOKEN}` }, true],
@@ -150,6 +169,32 @@ test('one post Discord refuses does not hold up the others', async () => {
     assert.deepEqual(tracker().map((e) => [e.n, e.id]), [[1, 3]], 'no number is wasted');
   }
   assert.deepEqual(await run(), { posted: 1, waiting: 0, problem: null }, 'accepted later after all');
+});
+
+test('damaged files never lead to old entries being posted again', async () => {
+  const full = Array.from({ length: 20 }, (_, i) => ({ n: i + 1, t: START, id: 100 + i, u: `name${i}` }));
+  put('discord-log.ndjson', full);
+  assert.equal((await run()).posted, 2);
+  const saved = Object.fromEntries(['discord-log.ndjson', 'discord.json', 'roles.json'].map((f) => [f, fs.readFileSync(file(f), 'utf8')]));
+  const log22 = saved['discord-log.ndjson'];
+  calls = [];
+  for (const [name, bad, why] of [
+    ['discord-log.ndjson', '', /lost many/], ['discord-log.ndjson', `${log22.split('\n').slice(0, 16).join('\n')}\n`, /lost many/],
+    ['discord.json', '{"star', /discord.json is damaged/], ['roles.json', '[{', /roles.json/],
+  ]) {
+    fs.writeFileSync(file(name), bad);
+    const r = await run();
+    assert.match(r.problem, why);
+    assert.equal(r.posted, 0);
+    fs.writeFileSync(file(name), saved[name]);
+  }
+  fs.writeFileSync(file('discord-log.ndjson'), log22.slice(0, -15));
+  await assert.rejects(run(), /discord-log.ndjson is damaged at line 22/);
+  assert.equal(calls.length, 0, 'nothing was sent');
+
+  put('discord-log.ndjson', parse(log22).filter((e) => e.n !== 21)); // removed on purpose
+  await run();
+  assert.deepEqual(titles(), ['#UC-23 boss']);
 });
 
 test('a short rate limit is waited out', async () => {

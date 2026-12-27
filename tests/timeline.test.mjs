@@ -56,6 +56,12 @@ test('real demotions, departures and returns survive', () => {
   assert.deepEqual(clean(person(5, [0, GUARD], [30, INTERN]), [20]), [[0, GUARD], [20, GONE], [30, INTERN]]);
 });
 
+test('a wrong reading of a few hours disappears, a short visit does not', () => {
+  assert.deepEqual(clean(person(5, [0, CADET], [10, INTERN], [10.5, CADET])), [[0, CADET]]);
+  assert.deepEqual(clean(person(5, [0, CADET], [5.4, CADET]), [5]), [[0, CADET]]);
+  assert.deepEqual(clean(person(5, [0, CADET], [6, CADET]), [5, 6.5]), [[0, CADET], [5, GONE], [6, CADET], [6.5, GONE]]);
+});
+
 test('counts, headcount and rank stats agree with the timelines', () => {
   const members = [
     { ...person(1, [0, GUARD]), boot: true },
@@ -89,6 +95,85 @@ test('counts, headcount and rank stats agree with the timelines', () => {
   assert.deepEqual(recruits.reached, [2, 1, 0, 0]);
 });
 
+/** One of every kind of history, in days, with the answers below worked out by hand. */
+const SAMPLE = model.decodeMembers({
+  members: [
+    [1, 'a', 'Al', 1, [[0, 2]]], // never moved
+    [2, 'b', 0, 1, [[0, 1], [10, 3], [20, 0], [30, 3]]], // up, down three, put back
+    [3, 'c', 0, 0, [[5, 0], [35, 1], [95, 2]]], // two promotions, the first after exactly 30 days
+    [4, 'd', 0, 0, [[6, 0], [8, model.GONE], [50, 0]]], // left and came back
+    [5, 'e', 0, 0, [[7, 0], [40, model.HIDDEN]]], // moved to a role the site leaves out
+    [6, 'f', 0, 1, [[0, 1], [12, model.GONE], [14, 1]]],
+    [7, 'g', 0, 0, [[90, 0]]],
+    [8, 'h', 0, 0, [[60, 0], [70, 1], [72, model.GONE]]],
+    [9, 'i', 0, 0, [[70, 0]]],
+  ].map(([id, u, d, pre, h]) => [id, u, d, pre, h.map(([t, r]) => [t * 86400, r])]),
+});
+const days = (t) => (t === null ? null : t / 86400);
+
+test('what is said about each person', () => {
+  const facts = SAMPLE.map((m) => model.describeMember(m, 100 * 86400)).map((m) => [
+    m.displayName, m.role, m.present, days(m.leftAt), days(m.roleSince), m.roleSinceIsMinimum, days(m.timeInRole),
+    days(m.joined), m.joinedIsMinimum, m.promotions, m.demotions, days(m.lastMove),
+  ]);
+  assert.deepEqual(facts, [
+    ['Al', 2, true, null, 0, true, 100, 0, true, 0, 0, null],
+    ['b', 3, true, null, 30, false, 70, 0, true, 2, 1, 30],
+    ['c', 2, true, null, 95, false, 5, 5, false, 2, 0, 95],
+    ['d', 0, true, null, 50, false, 50, 50, false, 0, 0, null],
+    ['e', 0, false, null, 40, false, null, 7, false, 0, 0, null],
+    ['f', 1, true, null, 14, false, 86, 14, false, 0, 0, null],
+    ['g', 0, true, null, 90, false, 10, 90, false, 0, 0, null],
+    ['h', 1, false, 72, 72, false, null, 60, false, 1, 0, 70],
+    ['i', 0, true, null, 70, false, 30, 70, false, 0, 0, null],
+  ]);
+});
+
+test('the list of changes', () => {
+  const list = model.buildEvents(SAMPLE);
+  assert.deepEqual(list.map((e) => [
+    days(e.t), e.type, e.member.username, ...(e.after ? [days(e.after)] : []), ...(e.back ? ['back'] : []), ...(e.afterIsMinimum ? ['at least'] : []),
+  ].join(' ')), [
+    '95 promote c 60', '90 join g', '72 leave h', '70 promote h 10', '70 join i', '60 join h', '50 rejoin d', '35 promote c 30',
+    '30 promote b 10 back', '20 demote b 10', '14 rejoin f', '12 leave f', '10 promote b 10 at least', '8 leave d', '7 join e', '6 join d', '5 join c',
+  ]);
+  assert.deepEqual(model.countChanges(list, 35 * 86400, 95 * 86400), { joined: 4, left: 1, promoted: 2, demoted: 0 });
+  assert.deepEqual(model.headcountAt(SAMPLE, [0, 8, 40, 100].map((d) => d * 86400)), [3, 5, 4, 7]);
+});
+
+test('rank and recruit figures', () => {
+  const roles = ['w', 'x', 'y', 'z'];
+  const stats = model.buildRankStats(SAMPLE, roles, 100 * 86400);
+  assert.deepEqual(stats.map((s) => [s.people, s.up, s.down, s.left, s.still, s.promotedRecently, s.seen, s.typicalWait]), [
+    [3, 3, 0, 1, 3, 1, 7, null], [1, 1, 0, 1, 1, 1, 3, null], [2, 0, 0, 0, 1, 0, 1, null], [1, 0, 1, 0, 1, 0, 2, null],
+  ]);
+  assert.deepEqual(model.buildRecruitStats(SAMPLE, roles, 100 * 86400), { total: 5, promoted: 2, left: 1, waiting: 2, days: 30, reached: [5, 2, 1, 0] });
+
+  const waited = [50, 10, 40, 20, 30].map((d) => ({ preexisting: false, history: [[0, 0], [d * 86400, 1]] }));
+  const [s] = model.buildRankStats(waited, roles, 100 * 86400);
+  assert.deepEqual([s.typicalWait, s.quickWait, s.slowWait].map((t) => Math.round(days(t) * 10) / 10), [30, 14, 46]);
+  assert.equal(model.buildRankStats(waited.slice(1), roles, 100 * 86400)[0].typicalWait, null, 'four are too few');
+  assert.equal(days(model.buildCohorts(waited)[0].wait), 30);
+});
+
+test('months and periods start and end at midnight, viewer\'s time', () => {
+  const on = (month, day, hour = 0) => new Date(2027, month, day, hour).getTime() / 1000;
+  const people = [[[on(1, 10), 0], [on(2, 1), 1]], [[on(1, 10), 0], [on(2, 1), model.GONE]]]
+    .map((history, id) => ({ id, username: `u${id}`, preexisting: false, history, names: [] }));
+  const months = (since) => model.buildMonths(model.buildEvents(people), people, since, on(2, 15));
+  assert.deepEqual(months(on(1, 1)), [
+    { from: on(2, 1), partial: false, current: true, joined: 0, left: 1, promoted: 1, demoted: 0, people: 1 },
+    { from: on(1, 1), partial: false, current: false, joined: 2, left: 0, promoted: 0, demoted: 0, people: 2 },
+  ]);
+  assert.deepEqual(months(on(1, 3, 10)).map((m) => [m.from, m.partial]), [[on(2, 1), false], [on(1, 3, 10), true]]);
+
+  assert.equal(model.buildPeriod(0, on(1, 5, 9), on(1, 3, 10)).days, 3);
+  const now = on(2, 15, 9);
+  assert.deepEqual(model.buildPeriod(7, now, on(2, 2)), { days: 7, from: on(2, 9), to: now, previous: { from: on(2, 2), to: on(2, 9) } });
+  assert.equal(model.buildPeriod(7, now, on(2, 2) + 1).previous, null);
+  assert.deepEqual([45, 46].map((n) => model.buildBins({ days: n, to: now }).length), [45, 7], 'days, then weeks');
+});
+
 test('climbers count net ranks gained within the period', () => {
   const person = (id, preexisting, history) => model.describeMember({ id, username: `u${id}`, displayName: '', preexisting, history, names: [] }, 1000);
   const climbers = model.buildClimbers([
@@ -99,8 +184,12 @@ test('climbers count net ranks gained within the period', () => {
     person(5, true, [[0, 3], [200, model.GONE], [300, 0], [400, 1]]), // came back lower
     person(6, true, [[0, 4], [200, 3]]), // demoted
     person(7, true, [[0, 4], [50, 0], [200, 4]]), // got an old rank back
+    person(8, true, [[0, 1], [200, 2]]), // had the first rank for longer than we know
+    person(9, false, [[150, model.HIDDEN], [200, 1], [360, 2]]),
   ], 100);
-  assert.deepEqual(climbers.map((c) => [c.member.id, c.from, c.to, c.ranks, c.took]), [[1, 2, 5, 3, 250], [5, 0, 1, 1, 100], [2, 0, 1, 1, 150]]);
+  assert.deepEqual(climbers.map((c) => [c.member.id, c.from, c.to, c.ranks, c.took, c.tookIsMinimum]), [
+    [1, 2, 5, 3, 250, false], [5, 0, 1, 1, 100, false], [2, 0, 1, 1, 150, false], [9, 1, 2, 1, 160, false], [8, 1, 2, 1, 200, true],
+  ]);
 });
 
 test('getting an old rank back is told apart from an ordinary promotion', () => {

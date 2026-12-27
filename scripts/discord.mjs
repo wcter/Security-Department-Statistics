@@ -29,6 +29,7 @@ const LINE = '▬'.repeat(30);
 const NOTE = '-# Note: these entries are for everybody in the group currently and do not represent a live update';
 const SILENT = 1 << 12; // no push or desktop notification
 const MAX_PER_CHECK = 100;
+const MAX_REMOVED = 5; // lines somebody may delete from the log at once, to post them again
 const WEBHOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/(\d+)\/([\w-]+)$/;
 
 /** What Discord's error numbers mean here. */
@@ -143,14 +144,24 @@ export async function postChanges({
 }) {
   const stateFile = path.join(dataDir, 'discord.json');
   const logFile = path.join(dataDir, 'discord-log.ndjson');
-  let { startedAt } = readJSON(stateFile, {});
-  if (!startedAt) {
-    startedAt = now().toISOString();
-    writeJSON(stateFile, { startedAt }, { pretty: true });
-  }
-
+  const state = readJSON(stateFile, {});
+  const save = (patch) => writeJSON(stateFile, Object.assign(state, patch), { pretty: true });
   const entries = await loadNDJSON(logFile);
-  const vis = buildVisibility(readJSON(path.join(dataDir, 'roles.json'), []), cfg.roster);
+  const roles = readJSON(path.join(dataDir, 'roles.json'), []);
+
+  // Any of these would post old entries again, or somebody who should be left out.
+  const broken = (entries.length && !state.startedAt && 'discord.json is damaged')
+    || ((state.entries ?? 0) - entries.length > MAX_REMOVED && 'discord-log.ndjson lost many entries at once')
+    || (!roles.length && 'roles.json is missing or damaged');
+  if (broken) {
+    log(`Discord: ${broken}. Nothing posted.`);
+    return { posted: 0, waiting: 0, problem: broken };
+  }
+  if (!state.startedAt) save({ startedAt: now().toISOString() });
+  if (entries.length !== (state.entries ?? 0)) save({ entries: entries.length });
+  const { startedAt } = state;
+
+  const vis = buildVisibility(roles, cfg.roster);
   const changes = findChanges({
     members: await loadNDJSON(path.join(dataDir, 'members.ndjson')), vis, entries, startedAt,
   });
@@ -187,6 +198,7 @@ export async function postChanges({
   if (cfg.discord.paused) return stop('paused in config.json', false);
 
   let reference = entries.reduce((max, e) => Math.max(max, e.n), 0);
+  let logged = entries.length;
   for (const { m, names, backlog } of changes.slice(0, MAX_PER_CHECK)) {
     const role = vis.byId.get(m.ri);
     const sent = await post(buildPost({
@@ -199,6 +211,7 @@ export async function postChanges({
     if (!sent.ok && !sent.unsure) return stop(sent.why, !sent.temporary);
     reference++;
     appendNDJSON(logFile, [{ n: reference, t: now().toISOString(), id: m.id, u: m.u, ...(sent.ok ? {} : { unsure: true }) }]);
+    save({ entries: ++logged });
     result.waiting--;
     if (sent.unsure) return stop(`no answer about #UC-${reference}, so check whether it is in the forum`, true);
     result.posted++;
@@ -232,13 +245,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   try {
     ({ problem } = await postChanges({
       dataDir,
-      cfg: readJSON(path.join(ROOT, 'config.json'), {}),
+      cfg: readJSON(path.join(ROOT, 'config.json')), // no fallback: it says who to leave out
       webhook: process.env.DISCORD_WEBHOOK,
       checkWebhook: watched,
       testPost,
     }));
-  } catch {
-    problem = 'something unexpected went wrong in scripts/discord.mjs';
+  } catch (err) {
+    problem = err.damagedFile ? err.message : 'something unexpected went wrong in scripts/discord.mjs';
     console.log(`Discord: ${problem}.`);
   }
   // The workflow publishes the site first and reports the problem afterwards.

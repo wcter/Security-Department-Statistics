@@ -19,7 +19,7 @@ export async function updateAvatars(file, ids, now, options, log) {
   const wanted = refresh ? ids : ids.filter((id) => saved.hashes[id] === undefined);
   if (!wanted.length) return false;
 
-  const client = new RobloxClient({ ...options, maxRetries: Math.min(options?.maxRetries ?? 2, 2), minRequestGapMs: Math.min(options?.minRequestGapMs ?? 500, 500) });
+  const client = new RobloxClient({ ...options, giveUpAfterMs: 2 * 60000, maxRetries: Math.min(options?.maxRetries ?? 2, 2), minRequestGapMs: Math.min(options?.minRequestGapMs ?? 500, 500) });
   const hashes = refresh ? {} : { ...saved.hashes };
   let found = 0;
   let answered = 0;

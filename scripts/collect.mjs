@@ -13,6 +13,7 @@
  * tell "nothing happened" apart from "the tracker is broken".
  */
 
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { RobloxClient } from './lib/roblox.mjs';
@@ -117,6 +118,9 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
   const nameOf = (id) => roles.find((r) => r.id === id)?.name ?? null;
 
   const state = new Map((await loadNDJSON(F.members)).map((m) => [m.id, m]));
+  if (!state.size && fs.existsSync(F.snapshots)) {
+    throw new Error('members.ndjson is empty but the group was tracked before; refusing to start over.');
+  }
   const held = new Set([...state.values()].filter((m) => !m.left).map((m) => m.ri));
 
   const { current, failed } = await fetchRoster(client, cfg.groupId, roles, held, cfg.collection || {}, log);

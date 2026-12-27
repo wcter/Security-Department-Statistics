@@ -74,10 +74,14 @@ async function main() {
   const DATA = process.env.RGS_DATA_DIR || path.join(ROOT, 'data');
   const DOCS = process.env.RGS_DOCS_DIR || path.join(ROOT, 'docs');
 
+  // Without the list of roles nobody could be left out, not even the council.
+  const roles = readJSON(path.join(DATA, 'roles.json'), []);
+  if (!roles.length) throw new Error('roles.json is missing or damaged; keeping the site as it is.');
+
   const payloads = buildPayloads({
-    cfg: readJSON(path.join(ROOT, 'config.json'), {}),
+    cfg: readJSON(path.join(ROOT, 'config.json')), // no fallback: it says who to leave out
     group: readJSON(path.join(DATA, 'group.json')),
-    roles: readJSON(path.join(DATA, 'roles.json'), []),
+    roles,
     status: readJSON(path.join(DATA, 'status.json')),
     members: await loadNDJSON(path.join(DATA, 'members.ndjson')),
     events: await loadNDJSON(path.join(DATA, 'events.ndjson')),
