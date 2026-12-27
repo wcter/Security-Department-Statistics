@@ -2660,3 +2660,4 @@
 {"t":"2026-12-26T19:09:46.870Z","type":"leave","id":1959939210,"u":"swatboy9765","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
 {"t":"2026-12-26T19:38:15.682Z","type":"leave","id":1114946495,"u":"arthurgarcia2019","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
 {"t":"2026-12-27T03:15:15.688Z","type":"promote","id":189766731,"u":"UnlockedDreams","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":3.894}
+{"t":"2026-12-27T04:00:21.177Z","type":"leave","id":209991351,"u":"Veltanyxe","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
