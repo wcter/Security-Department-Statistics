@@ -2663,3 +2663,4 @@
 {"t":"2026-12-27T04:00:21.177Z","type":"leave","id":209991351,"u":"Veltanyxe","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
 {"t":"2026-12-27T17:15:15.716Z","type":"leave","id":1675676225,"u":"Vast0rn","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
 {"t":"2026-12-27T18:00:21.975Z","type":"join","id":10999437534,"u":"berry_meadow2","to":20,"roleId":30919761,"toName":"Security Cadet"}
+{"t":"2026-12-27T19:15:15.727Z","type":"leave","id":5009309693,"u":"meadow_berries","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
