@@ -72,7 +72,8 @@ async function loadAvatars() {
 
 /* ------------------------------------------------- address bar = the state */
 
-const PAGES = {};
+// Looked up with words from the address, so without built-ins such as "constructor".
+const PAGES = { __proto__: null };
 const PERIODS = [['7', '7 days'], ['30', '30 days'], ['90', '90 days'], ['0', 'All time']];
 const PAGE_SIZE = 100;
 let route = { page: 'overview', params: new URLSearchParams() };
@@ -85,7 +86,8 @@ function readRoute() {
 function hashFor(page, params) {
   const p = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v != null && v !== '') p.set(k, v);
-  return `#${page}${p.size ? `?${p}` : ''}`;
+  const text = p.toString(); // not p.size: Safari 16 and older don't have it
+  return `#${page}${text ? `?${text}` : ''}`;
 }
 /** The current address with some settings changed. */
 const here = (patch) => hashFor(route.page, { ...Object.fromEntries(route.params), ...patch });
@@ -297,6 +299,7 @@ PAGES.overview = () => {
 /* --------------------------------------------------------------- activity */
 
 const TYPES = {
+  __proto__: null,
   flow: ['join', 'rejoin', 'leave'],
   join: ['join', 'rejoin'], leave: ['leave'], promote: ['promote'], demote: ['demote'], rename: ['rename'],
 };
@@ -347,6 +350,7 @@ const empty = (text) => `<div class="card empty"><p>${text}</p><a class="go" hre
 /* ---------------------------------------------------------------- members */
 
 const SORTS = {
+  __proto__: null,
   rank: ['Highest rank', (a, b) => b.role - a.role || a.roleSince - b.roleSince],
   longest: ['Longest in rank', (a, b) => a.roleSince - b.roleSince || b.role - a.role],
   shortest: ['Newest in rank', (a, b) => b.roleSince - a.roleSince || b.role - a.role],

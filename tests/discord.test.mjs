@@ -109,7 +109,7 @@ test('nothing is lost or repeated while something is missing or Discord is down'
     assert.deepEqual([r.posted, r.waiting, !!r.problem, calls.length], [0, 2, problem, 0]);
   }
   for (const [answer, problem] of [
-    [new Error(`fetch failed ${WEBHOOK}`), false], [{ status: 503 }, false], [{ status: 429, body: { retry_after: 900 } }, false],
+    [new Error(`fetch failed ${WEBHOOK}`, { cause: { code: 'ENOTFOUND' } }), false], [{ status: 502 }, false], [{ status: 503 }, false], [{ status: 429, body: { retry_after: 900 } }, false],
     [{ status: 400, body: { code: 160006 } }, false], [{ status: 404, body: { code: 10015, message: WEBHOOK } }, true], [{ status: 400, body: { code: 40067 } }, true],
   ]) {
     answers = [answer];
@@ -121,6 +121,23 @@ test('nothing is lost or repeated while something is missing or Discord is down'
   assert.equal((await run()).posted, 1);
   assert.equal((await run()).posted, 1);
   assert.deepEqual(tracker().map((e) => [e.n, e.id]), [[1, 9], [2, 3]]);
+});
+
+test('a post Discord never answered is not posted again, and somebody is told', async () => {
+  for (const answer of [new Error(`timed out ${WEBHOOK}`), { status: 500 }, { status: 504 }]) {
+    fs.rmSync(file('discord-log.ndjson'), { force: true });
+    [calls, answers] = [[], [answer]];
+    const r = await run();
+    assert.deepEqual([r.posted, r.waiting], [0, 1]);
+    assert.match(r.problem, /#UC-1\b/);
+    assert.deepEqual(await run(), { posted: 1, waiting: 0, problem: null });
+    assert.deepEqual(titles(), ['#UC-1 boss', '#UC-2 My_Name'], 'each sent once, no number used twice');
+    assert.deepEqual(tracker().map((e) => [e.n, e.id, e.unsure]), [[1, 9, true], [2, 3, undefined]]);
+  }
+  put('discord-log.ndjson', tracker().filter((e) => !e.unsure)); // it was not in the forum after all
+  calls = [];
+  await run();
+  assert.deepEqual(titles(), ['#UC-3 boss']);
 });
 
 test('a short rate limit is waited out', async () => {

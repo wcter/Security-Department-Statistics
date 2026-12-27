@@ -72,6 +72,8 @@ jobs:
       # Last, so the site is published either way. A failed run makes GitHub send an email.
       - name: Report a Discord problem
         if: steps.discord.outputs.problem != ''
-        run: echo "::error::Discord posts are on hold, ${PROBLEM}." && exit 1
+        run: |
+          echo "::error::Discord: ${PROBLEM}."
+          exit 1
         env:
           PROBLEM: ${{ steps.discord.outputs.problem }}

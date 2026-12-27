@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs') + path.sep;
 const PORT = Number(process.argv[2] || 8080);
 
 const TYPES = {
@@ -19,8 +19,14 @@ const TYPES = {
 };
 
 http.createServer((req, res) => {
-  const url = decodeURIComponent(req.url.split('?')[0]);
-  let file = path.join(ROOT, url === '/' ? 'index.html' : url);
+  let url;
+  try {
+    url = decodeURIComponent(req.url.split('?')[0]);
+  } catch {
+    res.writeHead(400).end('Bad address');
+    return;
+  }
+  const file = path.join(ROOT, url === '/' ? 'index.html' : url);
 
   // Never serve outside docs/.
   if (!file.startsWith(ROOT)) {
@@ -37,6 +43,6 @@ http.createServer((req, res) => {
     'cache-control': 'no-cache',
   });
   fs.createReadStream(file).pipe(res);
-}).listen(PORT, () => {
+}).listen(PORT, '127.0.0.1', () => { // this computer only, not the whole network
   console.log(`Dashboard running at http://localhost:${PORT}`);
 });

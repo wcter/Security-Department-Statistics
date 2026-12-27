@@ -52,12 +52,14 @@ A Discord forum gets one numbered post per username change: `#UC-1`, `#UC-2` and
 
 `data/discord-log.ndjson` records every entry Discord accepted. Whatever is not in it yet gets posted, so nothing is logged twice, and what could not be posted is tried again on the next check.
 
+If Discord gives no answer, a post may or may not have arrived. It is then marked `"unsure": true` instead of being posted again, and you get an email with its number. If it is not in the forum, delete its line from `data/discord-log.ndjson` and the next check posts it.
+
 It needs:
 
 - The webhook: a repository secret named `DISCORD_WEBHOOK`, under **Settings, Secrets and variables, Actions**. Never put it in a file here.
 - `discord` in `config.json`: the tag's number (`tagId`, not secret). Set `paused` to `true` to hold everything back.
 
-To see what a post looks like, use **Actions, Collect group snapshot, Run workflow** and tick the test post box. If Discord refuses a post, the run fails after publishing the site.
+To see what a post looks like, use **Actions, Collect group snapshot, Run workflow** and tick the test post box. If something needs your attention, the run fails after publishing the site, and GitHub emails you. The same problem is reported once a day at most.
 
 ### Known mistakes in the raw log
 

@@ -13,6 +13,8 @@
  * data/discord-log.ndjson is the tracker: one line per entry Discord has accepted, with
  * its number, the person and the username. Whatever is not in it yet gets posted, so
  * nothing is logged twice, and what could not be posted is tried again on the next check.
+ * An entry marked "unsure" may or may not be in the forum: Discord never answered. It is not
+ * tried again, somebody has to look. Deleting its line makes the next check post it.
  */
 
 import fs from 'node:fs';
@@ -39,6 +41,10 @@ const REASONS = {
   160006: 'the server has too many active posts right now',
   220003: 'the webhook belongs to a normal channel, not a forum',
 };
+
+/** Failures where the post certainly never arrived, so trying again can't post it twice. */
+const NEVER_SENT = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT']);
+const NOT_PROCESSED = new Set([502, 503]); // Discord: "wait a bit and retry"
 
 /** Characters Discord would read as formatting. */
 const plain = (s) => String(s).replace(/[\\_*~`|>]/g, '\\$&');
@@ -94,7 +100,10 @@ export function findChanges({ members, vis, entries, startedAt }) {
   return changes.sort((a, b) => a.t.localeCompare(b.t) || a.m.id - b.m.id);
 }
 
-/** @returns {Promise<{ok: true, body: object} | {ok: false, why: string, temporary: boolean}>} */
+/**
+ * `unsure` means the request may have gone through even though we got no proper answer.
+ * @returns {Promise<{ok: true, body: object} | {ok: false, why: string, temporary: boolean, unsure?: boolean}>}
+ */
 async function send(fetcher, url, init, wait) {
   for (let attempt = 1; ; attempt++) {
     let res;
@@ -104,9 +113,8 @@ async function send(fetcher, url, init, wait) {
         headers: { 'content-type': 'application/json', 'user-agent': 'DiscordBot (https://github.com/topics/discord-webhook, 1.0)' },
         signal: AbortSignal.timeout(20000),
       });
-    } catch {
-      // It may or may not have arrived, so don't risk posting twice in a row.
-      return { ok: false, why: 'Discord could not be reached', temporary: true };
+    } catch (err) {
+      return { ok: false, why: 'Discord could not be reached', temporary: true, unsure: !NEVER_SENT.has(err?.cause?.code) };
     }
     const body = await res.json().catch(() => ({}));
     if (res.ok) return { ok: true, body };
@@ -114,7 +122,9 @@ async function send(fetcher, url, init, wait) {
       const seconds = Number(body.retry_after) || 5;
       if (seconds <= 60) { await wait(seconds * 1000 + 250); continue; }
     }
-    if (res.status === 429 || res.status >= 500) return { ok: false, why: `Discord is busy (${res.status})`, temporary: true };
+    if (res.status === 429 || res.status >= 500) {
+      return { ok: false, why: `Discord is busy (${res.status})`, temporary: true, unsure: res.status >= 500 && !NOT_PROCESSED.has(res.status) };
+    }
     const number = Number(body.code) || 0;
     return { ok: false, why: REASONS[number] || `Discord refused it (${res.status}, code ${number})`, temporary: number === 160006 };
   }
@@ -179,11 +189,12 @@ export async function postChanges({
     const sent = await post(buildPost({
       names, backlog, id: m.id, tag: tagId, reference: reference + 1, roleName: !role || role.isBase ? 'No rank' : role.name,
     }));
-    if (!sent.ok) return stop(sent.why, !sent.temporary);
+    if (!sent.ok && !sent.unsure) return stop(sent.why, !sent.temporary);
     reference++;
-    appendNDJSON(logFile, [{ n: reference, t: now().toISOString(), id: m.id, u: m.u }]);
-    result.posted++;
+    appendNDJSON(logFile, [{ n: reference, t: now().toISOString(), id: m.id, u: m.u, ...(sent.ok ? {} : { unsure: true }) }]);
     result.waiting--;
+    if (sent.unsure) return stop(`no answer about #UC-${reference}, so check whether it is in the forum`, true);
+    result.posted++;
   }
   log(`Discord: ${result.posted} posted, ${result.waiting} waiting for a later check.`);
   return result;
