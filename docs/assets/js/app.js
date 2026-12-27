@@ -1,8 +1,8 @@
 import {
   DAY, HOUR, decodeMembers, describeMember, buildEvents, countChanges, headcountAt, rankSizesAt,
-  buildPeriod, buildBins, buildRankStats, buildRecruitStats, buildClimbers, buildMonths, buildCohorts, startOfDay,
+  buildPeriod, buildBins, buildRankStats, buildPaths, buildReached, buildClimbers, buildMonths, buildCohorts, shares, startOfDay, PATH_RANKS,
 } from './model.js';
-import { lineChart, columnChart, clearCharts } from './charts.js';
+import { lineChart, columnChart, shareChart, clearCharts } from './charts.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -425,6 +425,54 @@ PAGES.members = () => {
 /** Percentages of fewer people than this would mislead. */
 const ENOUGH_PEOPLE = 10;
 
+/** What happens to new recruits: one column per day since joining, split by where they are. */
+function recruitPaths(paths) {
+  const title = '<h2>What happens to new recruits</h2>';
+  if (!paths) return { html: `<section class="card half">${title}<p class="dim">Too few recruits to say yet.</p></section>` };
+
+  const { lowest, days: columns, marks, waited } = paths;
+  const start = roleName(lowest);
+  const above = db.status.roles.slice(lowest + 1);
+  const series = [{ label: 'Left', cls: 'left' }, { label: esc(start), cls: 'still' }, ...above.slice(0, PATH_RANKS).map((r, i) => ({
+    label: `${esc(r.name)}${i === PATH_RANKS - 1 && above.length > PATH_RANKS ? ' or higher' : ''}`, cls: `up${i + 1}`,
+  }))];
+
+  // One rounding for the text, the table and the pop-up, so they never disagree.
+  const say = (share, count) => `${count && !share ? '<1' : share}%`;
+  const sum = (list) => list.reduce((a, b) => a + b, 0);
+  const read = ({ counts }) => {
+    const share = shares(counts);
+    return { up: say(sum(share.slice(2)), sum(counts.slice(2))), still: say(share[1], counts[1]), left: say(share[0], counts[0]) };
+  };
+  const key = marks.find((m) => m.day === 30) ?? marks[marks.length - 1];
+  const then = read(key);
+  const story = `After ${key.day} days, ${then.up} hold a higher rank, ${then.still} are still at ${start} and ${then.left} have left.`;
+  const row = (label, cls, part) => `<tr><th scope="row"><i class="key ${cls}"></i>${label}</th>${marks.map((m) => `<td class="n">${esc(read(m)[part])}</td>`).join('')}</tr>`;
+
+  return {
+    html: `<section class="card half months paths"><div class="card-head">${title}
+        <a class="go" href="${hashFor('members', { rank: lowest, sort: 'longest' })}">Who is waiting longest</a></div>
+      <p class="dim">${esc(story)}${waited.people >= ENOUGH_PEOPLE
+        ? ` Of those still at ${esc(start)} then, <b>${pct(waited.promoted, waited.people)}% were promoted in the next 60 days</b>.` : ''}</p>
+      <p class="legend">${series.map((s) => `<span><i class="key ${s.cls}"></i>${s.label}</span>`).join('')}</p>
+      <div class="chart" id="c-paths"></div>
+      <table><thead><tr><th scope="col">Days since joining</th>${marks.map((m) => `<th scope="col">${m.day}</th>`).join('')}</tr></thead>
+        <tbody>${row('Higher rank', 'up', 'up')}${row(`Still ${esc(start)}`, 'still', 'still')}${row('Left', 'left', 'left')}
+          <tr class="dim"><th scope="row">Recruits counted</th>${marks.map((m) => `<td class="n">${num(m.people)}</td>`).join('')}</tr></tbody></table></section>`,
+    draw() {
+      const every = columns[columns.length - 1].day > 45 ? 30 : 7;
+      shareChart($('#c-paths'), {
+        series, label: story,
+        columns: columns.map(({ day, counts, people }) => ({
+          counts, texts: shares(counts).map((v, i) => esc(say(v, counts[i]))),
+          short: day % every ? '' : day ? `${day} days` : 'Joined',
+          long: `${day ? `${plural(day, 'day')} after joining` : 'When they joined'}, ${plural(people, 'recruit')}`,
+        })),
+      });
+    },
+  };
+}
+
 PAGES.ranks = () => {
   const { now, status, members } = db;
   const ranks = buildRankStats(members, status.roles, now, buildPeriod(30, now, status.trackingSince).from);
@@ -433,7 +481,7 @@ PAGES.ranks = () => {
   const sizes = rankSizesAt(members, status.roles, times);
   const monthAgo = rankSizesAt(members, status.roles, [month]);
   const longest = Math.max(1, ...ranks.map((r) => r.slowWait || 0));
-  const recruits = buildRecruitStats(members, status.roles, now);
+  const recruits = buildReached(members, status.roles, now);
   const steps = recruits.reached.map((count, i) => ({ count, i })).filter((s) => s.count && status.roles[s.i].name !== 'No rank');
 
   const wait = (r) => {
@@ -449,7 +497,10 @@ PAGES.ranks = () => {
       <span class="dim">${[[r.up, 'promoted'], [r.down, 'demoted'], [r.left, 'left']].filter(([n]) => n).map(([n, word]) => `${pct(n, r.seen) || '<1'}% ${word}`).join(', ')}</span>`;
   };
 
+  const paths = recruitPaths(buildPaths(members, status.roles, now));
+
   return {
+    after: paths.draw,
     html: `
     ${pageHead('Ranks', 'How big each rank is, how long it takes, and what happens to the people in it.')}
     <div class="card table ranks"><table>
@@ -466,13 +517,12 @@ PAGES.ranks = () => {
         <span><i class="key left"></i>Left the group</span><span><i class="key still"></i>Still there</span></p></div>
     <p class="note">Waits and outcomes cover everyone seen arriving in a rank since ${fullDate(status.trackingSince)}.
       The typical wait counts only people who were promoted: half waited less, half waited longer.</p>
-    <section class="card"><h2>How far new recruits get</h2>
-      <p class="dim">Of the ${num(recruits.total)} people who joined at least ${recruits.days} days ago,
-        ${pct(recruits.promoted, recruits.total)}% were promoted within ${recruits.days} days, ${pct(recruits.left, recruits.total)}% left
-        and ${pct(recruits.waiting, recruits.total)}% were still waiting. This is the highest rank they have reached so far.</p>
+    <div class="grid">${paths.html}
+    <section class="card half"><h2>How far new recruits get</h2>
+      <p class="dim">The highest rank reached so far by the ${plural(recruits.total, 'person', 'people')} who joined at least ${recruits.days} days ago.</p>
       <ul class="bars roomy">${steps.map((s) => `<li><div><span>${s.i === steps[0].i ? 'Joined' : `${esc(roleName(s.i))} or higher`}</span>
         <span class="track"><i style="width:${(s.count / recruits.total) * 100}%"></i></span>
-        <b>${num(s.count)} <span class="dim">${pct(s.count, recruits.total) || '<1'}%</span></b></div></li>`).join('')}</ul></section>
+        <b>${num(s.count)} <span class="dim">${pct(s.count, recruits.total) || '<1'}%</span></b></div></li>`).join('')}</ul></section></div>
     <section class="card months cohorts"><h2>Recruits by the month they joined</h2>
       <p class="dim">Newer groups have had less time, so their share promoted and their typical wait will both still rise.</p><table>
       <thead><tr><th scope="col">Joined in</th><th scope="col">Recruits</th><th scope="col">Still here</th><th scope="col">Promoted</th><th scope="col">Typical first wait</th><th scope="col">Highest rank</th></tr></thead>

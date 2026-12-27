@@ -8,7 +8,7 @@ A website showing who joined, left and got promoted in the
 | **Overview** | Is the department growing, who climbed the most, and how did each month go? **Copy summary** gives you a message ready for Discord |
 | **Activity** | Every join, departure, promotion, demotion and name change, by day |
 | **Members** | Who is in the department, at what rank, and for how long? Searching also finds people who left, and the list downloads as a spreadsheet file |
-| **Ranks** | How long does each rank take, what happens to the people in it, and how did each month's recruits turn out? |
+| **Ranks** | How long does each rank take, what happens to the people in it, and what becomes of new recruits in their first months? |
 
 Search, filters and the period are in the address bar, so any view can be shared as a link. Click a person anywhere to see their full history, or press `/` on any page to search.
 
@@ -37,6 +37,7 @@ Roblox shows who holds which rank right now, and no history. So a collector read
 - Profile pictures are looked up again every three days, so a new outfit can take a while to show.
 - Someone promoted twice between two checks shows up as one promotion.
 - "Promoted back to" means someone was dropped two or more ranks and then put straight back. It counts as a promotion, but not as a climb or towards typical waits.
+- "What happens to new recruits" only follows people who joined after tracking began. Each day on it counts those who joined at least that long ago, and it stops where fewer than a quarter of them have got that far.
 
 ### How often it checks
 

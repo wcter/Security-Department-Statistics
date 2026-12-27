@@ -1,7 +1,7 @@
-/** Two small SVG charts: a line and a set of columns. Both redraw to fit their box. */
+/** Three small SVG charts: a line, columns, and columns split into shares. All redraw to fit their box. */
 
 const NS = 'http://www.w3.org/2000/svg';
-const PAD = { top: 16, right: 12, bottom: 24, left: 40 };
+const PAD = { top: 16, right: 12, bottom: 24, left: 44 };
 
 const svgEl = (tag, attrs = {}, text) => {
   const n = document.createElementNS(NS, tag);
@@ -70,11 +70,11 @@ function mount(box, label, draw) {
   redraw();
 }
 
-function grid(svg, width, values, y) {
+function grid(svg, width, values, y, unit = '') {
   for (const v of values) {
     svg.append(
       svgEl('line', { x1: PAD.left, x2: width - PAD.right, y1: y(v), y2: y(v), class: v === 0 ? 'axis' : 'grid' }),
-      svgEl('text', { x: PAD.left - 8, y: y(v) + 4, class: 'tick', 'text-anchor': 'end' }, num(Math.abs(v)))
+      svgEl('text', { x: PAD.left - 8, y: y(v) + 4, class: 'tick', 'text-anchor': 'end' }, `${num(Math.abs(v))}${unit}`)
     );
   }
 }
@@ -197,5 +197,52 @@ export function columnChart(box, { bins, series, label, onPick }) {
       showTip(`${lines}<span>${bins[i].long}</span>${onPick && any(i) ? `<span class="hint">${hint}</span>` : ''}`, rect.left + x(i), rect.top + y(Math.max(0, ...series.filter((s) => !s.down).map((s) => bins[i].values[s.key]))));
       return onPick && any(i);
     }, () => band.setAttribute('visibility', 'hidden'), onPick && ((i) => { if (any(i)) onPick(i); }));
+  });
+}
+
+/**
+ * Columns that all add up to 100%, split from top to bottom in the order of `series`.
+ * columns: [{ counts: [n, ...], texts: ['13%', ...], long, short }], where only some have
+ * a `short` label for the axis.
+ * series: [{ label, cls }]
+ */
+export function shareChart(box, { columns, series, label }) {
+  mount(box, label, (svg, width, height) => {
+    const y = (v) => PAD.top + (1 - v / 100) * (height - PAD.top - PAD.bottom);
+    const slot = (width - PAD.left - PAD.right) / columns.length;
+    const bar = Math.max(1, Math.min(24, slot - (slot < 9 ? 1 : 2)));
+    const x = (i) => PAD.left + slot * (i + 0.5);
+
+    grid(svg, width, [0, 25, 50, 75, 100], y, '%');
+    const drawn = columns.map((c, i) => {
+      const g = svgEl('g');
+      const total = c.counts.reduce((a, b) => a + b, 0);
+      let above = 0;
+      c.counts.forEach((n, k) => {
+        if (!n) return;
+        const top = y(100 - (above / total) * 100);
+        above += n;
+        const bottom = y(100 - (above / total) * 100) - (above < total ? 2 : 0); // a gap before the next share
+        g.append(svgEl('rect', { x: x(i) - bar / 2, y: top, width: bar, height: Math.max(1, bottom - top), class: `fill ${series[k].cls}` }));
+      });
+      svg.append(g);
+      return g;
+    });
+
+    const labelled = columns.map((c, i) => [c.short, i]).filter(([text]) => text);
+    const every = Math.ceil(labelled.length / Math.max(1, Math.floor((width - PAD.left) / 62)));
+    labelled.filter((_, k) => k % every === 0).forEach(([text, i]) => {
+      const nearEdge = x(i) > width - 34;
+      svg.append(svgEl('text', {
+        x: nearEdge ? width - PAD.right : x(i), y: height - 6, class: 'tick', 'text-anchor': nearEdge ? 'end' : 'middle',
+      }, text));
+    });
+
+    const fade = (picked) => drawn.forEach((g, i) => g.setAttribute('opacity', picked == null || picked === i ? 1 : 0.4));
+    hover(svg, columns.length, x, (i, rect) => {
+      fade(i);
+      const lines = series.map((s, k) => `<b><i class="key ${s.cls}"></i>${columns[i].texts[k]} ${s.label}</b>`).join('');
+      showTip(`${lines}<span>${columns[i].long}</span>`, rect.left + x(i), rect.top + PAD.top);
+    }, () => fade(null));
   });
 }

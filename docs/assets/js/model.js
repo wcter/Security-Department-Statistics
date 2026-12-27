@@ -275,27 +275,84 @@ export function buildRankStats(members, roles, now, recentSince = now - 30 * DAY
   });
 }
 
+/** Whole percentages of the total that always add up to 100. */
+export function shares(counts) {
+  const total = counts.reduce((a, b) => a + b, 0);
+  if (!total) return counts.map(() => 0);
+  const exact = counts.map((n) => (n / total) * 100);
+  const out = exact.map(Math.floor);
+  const missing = 100 - out.reduce((a, b) => a + b, 0);
+  exact.map((v, i) => [v - out[i], i]).sort((a, b) => b[0] - a[0]).slice(0, missing).forEach(([, i]) => { out[i]++; });
+  return out;
+}
+
+const roleAt = (m, t) => {
+  let role = GONE;
+  for (const [since, r] of m.history) { if (since > t) break; role = r; }
+  return role;
+};
+
+/** Nobody is a "new recruit" for longer than this. */
+const PATH_DAYS = 180;
+/** Ranks above the lowest that get their own share; the last one includes everything higher. */
+export const PATH_RANKS = 4;
+
 /**
- * What becomes of new recruits. Only people who joined at least `days` ago are
- * counted, so nobody is judged before they have had the time.
+ * Where recruits are, by days since they joined. Each count is [left, at the lowest rank,
+ * one rank up, two up, three up, four or more up]. A day only counts people who joined at
+ * least that long ago, so nobody is judged before their time, and the days stop where fewer
+ * than a quarter of all recruits have got that far. Null when there are too few recruits.
  */
-export function buildRecruitStats(members, roles, now, days = 30) {
-  const span = days * DAY;
-  const recruits = members.filter((m) => !m.preexisting && m.history[0][1] >= 0 && now - m.history[0][0] >= span);
-  const n = { total: recruits.length, promoted: 0, left: 0, waiting: 0 };
+export function buildPaths(members, roles, now, fewest = 50) {
+  const recruits = members.filter((m) => !m.preexisting && m.history[0][1] >= 0);
+  const enough = Math.max(fewest, Math.ceil(recruits.length / 4));
+  if (recruits.length < enough) return null;
+  const starts = recruits.map((m) => m.history[0][0]).sort((a, b) => a - b);
+  const last = Math.min(PATH_DAYS, Math.floor((now - starts[enough - 1]) / DAY));
+  if (last < 7) return null;
+
+  const lowest = roles.length > 1 && roles[0].name === 'No rank' ? 1 : 0;
+  /** 0 = left, 1 = lowest rank, and up from there. Null = not known, or in a hidden role. */
+  const place = (m, day) => {
+    const t = m.history[0][0] + day * DAY;
+    const role = t <= now ? roleAt(m, t) : HIDDEN;
+    if (role === HIDDEN) return null;
+    return role === GONE ? 0 : 1 + Math.min(PATH_RANKS, Math.max(0, role - lowest));
+  };
+  const on = (day) => {
+    const counts = new Array(PATH_RANKS + 2).fill(0);
+    for (const m of recruits) {
+      const at = place(m, day);
+      if (at !== null) counts[at]++;
+    }
+    return { day, counts, people: counts.reduce((a, b) => a + b, 0) };
+  };
+
+  const step = [1, 2, 3, 5].find((s) => last / s <= 45); // each goes into 30, so the labels land on a column
+  const days = [];
+  for (let day = 0; day <= last; day += step) days.push(on(day));
+  // Of those still at the lowest rank after a month, how many were promoted in the two after it?
+  const waited = last < 90 ? [] : recruits.filter((m) => place(m, 30) === 1 && place(m, 90) !== null);
+  const promoted = waited.filter(({ history }) => history.some(([t, role]) => {
+    const day = (t - history[0][0]) / DAY;
+    return role > lowest && day > 30 && day <= 90;
+  }));
+  return {
+    lowest, days,
+    marks: [7, 30, 60, 90, 120, 180].filter((day) => day <= last).slice(-5).map(on),
+    waited: { people: waited.length, promoted: promoted.length },
+  };
+}
+
+/** The highest rank reached so far by everybody who joined at least `days` ago. */
+export function buildReached(members, roles, now, days = 30) {
+  const recruits = members.filter((m) => !m.preexisting && m.history[0][1] >= 0 && now - m.history[0][0] >= days * DAY);
   const best = new Array(roles.length).fill(0);
-  for (const m of recruits) {
-    const [start, first] = m.history[0];
-    const early = m.history.filter(([t]) => t - start <= span);
-    if (early.some(([, r]) => r > first)) n.promoted++;
-    else if (early[early.length - 1][1] === GONE) n.left++;
-    else n.waiting++;
-    best[Math.max(...m.history.map(([, r]) => r))]++;
-  }
+  for (const m of recruits) best[Math.max(...m.history.map(([, r]) => r))]++;
   let sum = 0;
   const reached = [];
   for (let i = roles.length - 1; i >= 0; i--) { sum += best[i]; reached[i] = sum; }
-  return { ...n, days, reached };
+  return { total: recruits.length, days, reached };
 }
 
 /**

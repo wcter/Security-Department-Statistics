@@ -13,6 +13,8 @@
   --promoted: #338ced;
   --demoted: #fbb315;
   --still: #4a4d52;
+  /* one, two, three, four or more ranks above the lowest: one blue, dark to light */
+  --up1: #1757ac; --up2: #338ced; --up3: #84b9f3; --up4: #cce3fd;
   --radius: 8px;
   --gap: 16px;
 }
@@ -108,13 +110,16 @@ button.field { min-width: 124px; cursor: pointer; }
 .chart .dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 .chart .guide { stroke: #565a60; }
 .chart .band { fill: #ffffff0a; }
-.fill.joined { fill: var(--joined); } .fill.left { fill: var(--left); } .fill.promoted { fill: var(--promoted); }
+.fill.joined { fill: var(--joined); } .fill.left { fill: var(--left); } .fill.promoted { fill: var(--promoted); } .fill.still { fill: var(--still); }
+.fill.up1 { fill: var(--up1); } .fill.up2 { fill: var(--up2); } .fill.up3 { fill: var(--up3); } .fill.up4 { fill: var(--up4); }
 .key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; }
 .key.joined, .split .joined { background: var(--joined); }
 .key.left, .split .left { background: var(--left); }
 .key.promoted, .split .promoted { background: var(--promoted); }
 .key.demoted, .split .demoted { background: var(--demoted); }
 .key.still, .split .still { background: var(--still); }
+.key.up1 { background: var(--up1); } .key.up2 { background: var(--up2); } .key.up3 { background: var(--up3); } .key.up4 { background: var(--up4); }
+.key.up { background: linear-gradient(90deg, var(--up1) 25%, var(--up2) 25% 50%, var(--up3) 50% 75%, var(--up4) 75%); }
 .legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; color: var(--dim); font-size: 13px; }
 .tip {
   position: fixed; z-index: 20; pointer-events: none; background: var(--raised); border: 1px solid #45484d; border-radius: 6px;
@@ -135,6 +140,7 @@ button.field { min-width: 124px; cursor: pointer; }
 .track i { display: block; height: 100%; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
 .bars.roomy li > * { grid-template-columns: 210px 1fr 90px; padding: 5px 0; }
 .bars.roomy .dim { font-weight: 400; display: inline-block; width: 42px; }
+.half > .bars.roomy { flex: 1; display: grid; align-content: space-between; }
 
 /* change list */
 .events { margin: 8px -10px -8px; }
@@ -198,6 +204,10 @@ tr:hover .range { background: var(--line); }
 .months i { font-style: normal; }
 .months tbody th span { color: var(--dim); font-size: 13px; white-space: nowrap; }
 .months tbody tr:last-child th { border-bottom: 0; }
+.paths .card-head { flex-wrap: wrap; gap: 0 12px; }
+.paths .go { font-size: 14px; }
+.paths p b { color: var(--text); }
+.paths .dim th { color: var(--dim); }
 
 /* profile */
 .profile {
@@ -232,6 +242,7 @@ tr:hover .range { background: var(--line); }
   .ranks thead, .ranks td.few { display: none !important; }
   .ranks tr { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px 16px; align-items: end; padding: 14px 16px; border-bottom: 1px solid var(--line); }
   .ranks tbody tr td { display: block; padding: 0; border: 0; grid-column: span 2; }
+  .ranks tbody tr:last-child td { border: 0; }
   .ranks tbody tr td:first-child { grid-column: 1 / -1; }
   .ranks tbody tr td:nth-child(n+5) { grid-column: span 3; align-self: start; }
   .ranks td[data-label]::before { content: attr(data-label); display: block; white-space: normal; color: var(--dim); font-size: 13px; margin-bottom: 2px; }
@@ -281,7 +292,7 @@ tr:hover .range { background: var(--line); }
 @media (max-width: 380px) {
   .nav { margin-inline: -8px; }
   .nav a { padding: 0 8px; }
-  .months:not(.cohorts) :is(th, td):nth-child(5) { display: none; }
+  .months:not(.cohorts, .paths) :is(th, td):nth-child(5) { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .profile[open] { animation: slide .18s ease-out; }

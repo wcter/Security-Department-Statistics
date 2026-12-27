@@ -90,9 +90,7 @@ test('counts, headcount and rank stats agree with the timelines', () => {
   for (const key of ['joined', 'left', 'promoted', 'demoted']) {
     assert.equal(months.reduce((sum, m) => sum + m[key], 0), model.countChanges(events, T0)[key], key);
   }
-  const recruits = model.buildRecruitStats(people, status.roles, now);
-  assert.deepEqual([recruits.total, recruits.promoted, recruits.left, recruits.waiting], [2, 1, 1, 0]);
-  assert.deepEqual(recruits.reached, [2, 1, 0, 0]);
+  assert.deepEqual(model.buildReached(people, status.roles, now), { total: 2, days: 30, reached: [2, 1, 0, 0] });
 });
 
 /** One of every kind of history, in days, with the answers below worked out by hand. */
@@ -147,13 +145,88 @@ test('rank and recruit figures', () => {
   assert.deepEqual(stats.map((s) => [s.people, s.up, s.down, s.left, s.still, s.promotedRecently, s.seen, s.typicalWait]), [
     [3, 3, 0, 1, 3, 1, 7, null], [1, 1, 0, 1, 1, 1, 3, null], [2, 0, 0, 0, 1, 0, 1, null], [1, 0, 1, 0, 1, 0, 2, null],
   ]);
-  assert.deepEqual(model.buildRecruitStats(SAMPLE, roles, 100 * 86400), { total: 5, promoted: 2, left: 1, waiting: 2, days: 30, reached: [5, 2, 1, 0] });
+  assert.deepEqual(model.buildReached(SAMPLE, roles, 100 * 86400), { total: 5, days: 30, reached: [5, 2, 1, 0] });
 
   const waited = [50, 10, 40, 20, 30].map((d) => ({ preexisting: false, history: [[0, 0], [d * 86400, 1]] }));
   const [s] = model.buildRankStats(waited, roles, 100 * 86400);
   assert.deepEqual([s.typicalWait, s.quickWait, s.slowWait].map((t) => Math.round(days(t) * 10) / 10), [30, 14, 46]);
   assert.equal(model.buildRankStats(waited.slice(1), roles, 100 * 86400)[0].typicalWait, null, 'four are too few');
   assert.equal(days(model.buildCohorts(waited)[0].wait), 30);
+});
+
+test('where recruits are, by days since they joined', () => {
+  const roles = ['w', 'x', 'y', 'z'].map((name) => ({ name }));
+  const paths = model.buildPaths(SAMPLE, roles, 100 * 86400, 2);
+  assert.equal(paths.lowest, 0);
+  assert.deepEqual(paths.days.map((d) => d.day), Array.from({ length: 32 }, (_, i) => i * 3), 'up to day 94, in steps that leave room');
+  // [left, lowest rank, one up, two up, three up, four or more up]
+  const on = Object.fromEntries([...paths.days, ...paths.marks].map((d) => [d.day, [d.people, ...d.counts].join(' ')]));
+  assert.equal(on[0], '6 0 6 0 0 0 0', 'nobody who was here before tracking began');
+  assert.equal(on[3], '6 1 5 0 0 0 0', 'd left');
+  assert.equal(on[12], '5 2 3 0 0 0 0', 'g joined too recently, h left after exactly 12 days');
+  assert.equal(on[30], '5 2 2 1 0 0 0', 'c was promoted after exactly 30 days, i joined exactly 30 days ago');
+  assert.equal(on[33], '3 2 0 1 0 0 0', 'e is in a role the site leaves out');
+  assert.equal(on[45], '2 0 1 1 0 0 0', 'd came back');
+  assert.equal(on[90], '2 0 1 0 1 0 0', 'c went up again');
+  assert.deepEqual(paths.marks.map((d) => d.day), [7, 30, 60, 90]);
+  assert.deepEqual(paths.waited, { people: 0, promoted: 0 }, 'c moved on day 30, e cannot be followed to day 90');
+
+  assert.equal(model.buildPaths(SAMPLE, roles, 100 * 86400), null, 'six are too few');
+  assert.equal(model.buildPaths(SAMPLE, roles, 66 * 86400, 4), null, 'four joined, but not all of them a week ago');
+  assert.equal(model.buildPaths([], [], 100 * 86400), null);
+
+  const ladder = ['No rank', 'Intern', 'Cadet', 'Agent', 'Guard', 'Sentry', 'Major'].map((name) => ({ name }));
+  /** People as [day they joined, [days later, role], ...], all of them with no rank at first. */
+  const group = (now, ...people) => model.buildPaths(people.map(([joined, ...moves]) => ({
+    preexisting: false, history: [[0, 0], ...moves].map(([day, role]) => [(joined + day) * 86400, role]),
+  })), ladder, now * 86400, 1);
+
+  const late = group(
+    100,
+    [0, [1, 1], [50, 2]],
+    [0, [1, 1], [40, 2], [80, 1]], // put back since
+    [0, [1, 1], [40, 2], [80, model.GONE]], // gone since
+    [3, [1, 1], [30.5, 2]], // just after the first 30 days
+    [10, [1, 1], [90, 2]], // on the last day, having joined exactly 90 days ago
+    [0, [1, 1], [90.5, 2]], // no: too late
+    [0, [1, 1]], // no: still waiting
+    [0, [40, 1]], // no: from no rank to the lowest is not a promotion
+    [0, [1, 1], [30, 2]], // left out: promoted within 30 days
+    [11, [1, 1], [50, 2]], // left out: joined 89 days ago
+  );
+  assert.equal(late.lowest, 1);
+  assert.deepEqual(late.waited, { people: 8, promoted: 5 });
+  assert.deepEqual([group(90, [0, [50, 2]]).waited, group(89.9, [0, [50, 2]]).waited].map((w) => w.people), [1, 0]);
+
+  const old = group(400, [0, [10, 4], [20, 5], [30, 6]], [0, [10, 3]]);
+  assert.deepEqual(old.marks.map((d) => [d.day, ...d.counts]), [30, 60, 90, 120, 180].map((day) => [day, 0, 0, 0, 1, 0, 1]), 'five at most');
+  assert.deepEqual([old.days.length, old.days[1].day, old.days.at(-1).day], [37, 5, 180]);
+
+  // It stops where only a quarter have got that far: here the third of nine, who joined on day 20.
+  assert.equal(group(100, ...[0, 10, 20, 30, 40, 50, 60, 70, 80].map((day) => [day])).days.at(-1).day, 80);
+  assert.equal(group(10.5, [0]).days.at(-1).day, 10, 'whole days only');
+  const crowd = (n) => model.buildPaths(Array.from({ length: n }, () => ({ preexisting: false, history: [[0, 0]] })), ladder, 30 * 86400);
+  assert.deepEqual([crowd(49), crowd(50)?.days.at(-1)], [null, { day: 30, counts: [0, 50, 0, 0, 0, 0], people: 50 }]);
+
+  for (const [now, step] of [[7, 1], [45, 1], [46, 2], [90, 2], [91, 3], [135, 3], [136, 5], [179, 5]]) {
+    const days = group(now, [0]).days.map((d) => d.day);
+    assert.deepEqual([days[1], days.length], [step, Math.floor(now / step) + 1], `${now} days`);
+    assert.ok([30, 60, 90, 120, 150].filter((d) => d <= now).every((d) => days.includes(d)), `${now} days: the labelled ones are there`);
+  }
+});
+
+test('shares are whole numbers that add up to 100', () => {
+  assert.deepEqual(model.shares([1, 1, 1]), [34, 33, 33]);
+  assert.deepEqual(model.shares([86, 306, 115, 76, 47, 12]), [13, 48, 18, 12, 7, 2]);
+  assert.deepEqual(model.shares([0, 0]), [0, 0]);
+  assert.deepEqual(model.shares([1, 499]), [0, 100]);
+  for (let n = 1; n < 300; n++) {
+    const counts = [n % 7, n, (n * 13) % 50, (n * 31) % 11, 1];
+    const total = counts.reduce((a, b) => a + b, 0);
+    const out = model.shares(counts);
+    assert.equal(out.reduce((a, b) => a + b, 0), 100);
+    out.forEach((v, i) => assert.ok(Number.isInteger(v) && Math.abs(v - (counts[i] / total) * 100) < 1));
+  }
 });
 
 test('months and periods start and end at midnight, viewer\'s time', () => {
