@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { postChanges, chain } from '../scripts/discord.mjs';
+import { postChanges, isNews, chain } from '../scripts/discord.mjs';
 
 const TOKEN = 'sEcReT-token_123';
 const WEBHOOK = `https://discord.com/api/webhooks/111222333444555666/${TOKEN}`;
@@ -132,4 +132,16 @@ test('a short rate limit is waited out', async () => {
 test('a very long history still fits in one Discord message', () => {
   const text = chain(Array.from({ length: 200 }, (_, i) => `Twenty_Characters_${i}`));
   assert.ok(text.length < 1520 && text.startsWith('… -> ') && text.endsWith('`Twenty_Characters_199`'));
+});
+
+test('a lasting problem is reported once a day, a new or returning one at once', () => {
+  put('discord.json', [{ startedAt: START }]);
+  const at = (hours, problem) => isNews({ dataDir: dir, problem, now: new Date(Date.parse(START) + hours * 3600e3) });
+  assert.equal(at(0, 'broken'), true);
+  for (let h = 0.25; h < 24; h += 0.25) assert.equal(at(h, 'broken'), false, `${h} hours`);
+  assert.equal(at(24, 'broken'), true);
+  assert.equal(at(24.25, 'something else'), true);
+  assert.equal(at(24.5, null), false);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file('discord.json'), 'utf8')), { startedAt: START }, 'fixed: forgotten, the start is kept');
+  assert.equal(at(24.75, 'something else'), true);
 });

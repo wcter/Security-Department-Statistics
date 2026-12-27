@@ -14,6 +14,7 @@
   },
   "tracking": {
     "leaveGracePeriod": 2,
+    "leaveGraceMinutes": 60,
     "heartbeatMinutes": 55
   },
   "discord": {

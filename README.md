@@ -40,7 +40,9 @@ Roblox shows who holds which rank right now, and no history. So a collector read
 
 ### How often it checks
 
-A GitHub workflow asks to run every 15 minutes. GitHub delays and skips scheduled runs when it is busy, so expect fewer than that. To check right now, open **Actions, Collect group snapshot, Run workflow**.
+A GitHub workflow asks to run every 15 minutes, but GitHub skips most scheduled runs: on its own that comes to about 4 checks a day. An outside timer can start the same workflow on time, and GitHub's own schedule stays on as a backup. To check right now, open **Actions, Collect group snapshot, Run workflow**.
+
+Someone counts as gone after being missing for at least two checks in a row and at least an hour (`leaveGracePeriod` and `leaveGraceMinutes` in `config.json`), so a short Roblox glitch does not look like people leaving.
 
 A check that finds nothing new commits nothing, apart from an hourly "still alive" update. The site shows when the group was last checked, and says so when that is more than 6 hours ago.
 

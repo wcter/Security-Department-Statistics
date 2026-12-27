@@ -96,6 +96,16 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
 
   const nowISO = new Date(now).toISOString();
   const grace = cfg.tracking?.leaveGracePeriod ?? 2;
+  const graceMs = (cfg.tracking?.leaveGraceMinutes ?? 60) * 60000;
+  /**
+   * A list can drop someone for a moment. Only believe it after enough checks in a row
+   * AND enough time, because checks can be minutes or hours apart.
+   */
+  const settled = (rec, count, since) => {
+    rec[since] ||= nowISO;
+    rec[count] = Math.min((rec[count] || 0) + 1, grace); // stops growing, so waiting publishes nothing
+    return rec[count] >= grace && now - Date.parse(rec[since]) >= graceMs;
+  };
   const client = new RobloxClient(cfg.collection);
 
   log.log(`Checking group ${cfg.groupId}`);
@@ -136,6 +146,7 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
 
     delete rec.ls; // written by older versions; it changed every line on every run
     rec.miss = 0;
+    delete rec.missAt;
     rec.d = live.d;
     if (rec.u !== live.u) {
       (rec.names ||= []).push([nowISO, rec.u]);
@@ -148,10 +159,10 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
     // unless full reads keep saying the same thing.
     if (live.base && !rec.left && rec.ri !== live.roleId) {
       if (!complete) continue;
-      rec.norole = (rec.norole || 0) + 1;
-      if (rec.norole < grace) continue;
+      if (!settled(rec, 'norole', 'noroleAt')) continue;
     }
     delete rec.norole;
+    delete rec.noroleAt;
 
     if (rec.left) {
       events.push({ t: nowISO, type: 'rejoin', id, u: live.u, to: live.rank, roleId: live.roleId, toName: nameOf(live.roleId) });
@@ -179,8 +190,8 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
     for (const [id, rec] of state) {
       if (current.has(id) || rec.left) continue;
       delete rec.ls;
-      rec.miss = (rec.miss || 0) + 1;
-      if (rec.miss < grace) continue; // a list can drop someone for a moment
+      if (!settled(rec, 'miss', 'missAt')) continue;
+      delete rec.missAt;
       rec.left = nowISO;
       events.push({ t: nowISO, type: 'leave', id, u: rec.u, from: rec.r, fromRoleId: rec.ri, fromName: nameOf(rec.ri) });
     }

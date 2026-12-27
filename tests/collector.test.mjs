@@ -64,7 +64,7 @@ beforeEach(() => {
 
 const cfg = {
   groupId: 7,
-  tracking: { leaveGracePeriod: 2, heartbeatMinutes: 55 },
+  tracking: { leaveGracePeriod: 2, leaveGraceMinutes: 60, heartbeatMinutes: 55 },
   collection: { minRequestGapMs: 0, maxRetries: 1, baseBackoffMs: 1, maxBackoffMs: 2, rolePasses: 2 },
 };
 const quiet = { log() {} };
@@ -85,9 +85,37 @@ test('joins, promotions, demotions and departures are logged', async () => {
   await run();
   api.roster = { [INTERN]: [1, 4, 5], [CADET]: [2], [OVERSEER]: [9] }; // 3 is gone
   assert.deepEqual(types(await run()), ['demote:4', 'join:5', 'promote:2']);
-  assert.deepEqual(types(await run()), ['leave:3'], 'only after a second miss');
+  assert.deepEqual(types(await run(60)), ['leave:3'], 'only after a second miss');
   api.roster[INTERN].push(3);
   assert.deepEqual(types(await run()), ['rejoin:3']);
+});
+
+test('someone is only gone after an hour, however often the group is checked', async () => {
+  await run();
+  api.roster[INTERN] = [1, 2];
+  assert.deepEqual(types(await run()), []);
+  assert.deepEqual(types(await run()), []);
+  assert.equal((await run()).publish, false, 'waiting publishes nothing');
+  api.roster[INTERN] = [1, 2, 3]; // back within the hour: it was a glitch
+  assert.deepEqual(types(await run()), []);
+  assert.equal(member(3).missAt, undefined);
+
+  api.roster[INTERN] = [1, 2]; // the hour starts again
+  for (let i = 0; i < 4; i++) assert.deepEqual(types(await run()), [], `${i * 15} minutes`);
+  assert.deepEqual(types(await run()), ['leave:3']);
+  assert.deepEqual(types(await run()), [], 'logged once');
+
+  api.roster[INTERN] = [1]; // hours apart, one miss is still not enough
+  assert.deepEqual(types(await run(240)), []);
+  assert.deepEqual(types(await run(240)), ['leave:2']);
+});
+
+test('losing every rank also has to last an hour', async () => {
+  await run();
+  api.roster = { [INTERN]: [1, 2, 3], [OVERSEER]: [9], [MEMBER]: [4] };
+  for (let i = 0; i < 4; i++) assert.deepEqual(types(await run()), [], `${i * 15} minutes`);
+  assert.deepEqual(types(await run()), ['demote:4']);
+  assert.equal(member(4).noroleAt, undefined);
 });
 
 test('a rate-limited role never demotes the people in it', async () => {

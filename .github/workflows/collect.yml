@@ -3,7 +3,8 @@ name: Collect group snapshot
 on:
   schedule:
     # Every 15 minutes, off the busy quarter-hours. GitHub delays and skips scheduled
-    # runs when it is busy, so treat this as "as often as GitHub allows".
+    # runs when it is busy (about 4 a day get through), so this is the backup for an
+    # outside timer that uses workflow_dispatch below.
     - cron: "4,19,34,49 * * * *"
   workflow_dispatch:
     inputs:

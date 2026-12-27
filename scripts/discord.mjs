@@ -189,20 +189,41 @@ export async function postChanges({
   return result;
 }
 
+/**
+ * Every reported problem fails the run, and GitHub emails about each failed run. So the
+ * same problem is reported once a day, however often the group is checked.
+ */
+export function isNews({ dataDir, problem, now = new Date() }) {
+  const file = path.join(dataDir, 'discord.json');
+  const { reported, ...state } = readJSON(file, {});
+  if (!problem) {
+    if (reported) writeJSON(file, state, { pretty: true });
+    return false;
+  }
+  if (reported?.problem === problem && now - Date.parse(reported.at) < 24 * 3600e3) return false;
+  writeJSON(file, { ...state, reported: { problem, at: now.toISOString() } }, { pretty: true });
+  return true;
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const dataDir = process.env.RGS_DATA_DIR || path.join(ROOT, 'data');
+  const testPost = process.env.DISCORD_TEST_POST === 'true';
+  // Somebody is watching, as opposed to one of the many timed checks.
+  const watched = testPost || process.env.GITHUB_EVENT_NAME === 'push';
   let problem;
   try {
     ({ problem } = await postChanges({
-      dataDir: process.env.RGS_DATA_DIR || path.join(ROOT, 'data'),
+      dataDir,
       cfg: readJSON(path.join(ROOT, 'config.json'), {}),
       webhook: process.env.DISCORD_WEBHOOK,
-      checkWebhook: process.env.GITHUB_EVENT_NAME !== 'schedule',
-      testPost: process.env.DISCORD_TEST_POST === 'true',
+      checkWebhook: watched,
+      testPost,
     }));
   } catch {
     problem = 'something unexpected went wrong in scripts/discord.mjs';
     console.log(`Discord: ${problem}.`);
   }
   // The workflow publishes the site first and reports the problem afterwards.
-  if (problem && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `problem=${problem}\n`);
+  const news = isNews({ dataDir, problem });
+  if (problem && (news || watched) && process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `problem=${problem}\n`);
 }
