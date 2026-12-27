@@ -2662,3 +2662,4 @@
 {"t":"2026-12-27T03:15:15.688Z","type":"promote","id":189766731,"u":"UnlockedDreams","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":3.894}
 {"t":"2026-12-27T04:00:21.177Z","type":"leave","id":209991351,"u":"Veltanyxe","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
 {"t":"2026-12-27T17:15:15.716Z","type":"leave","id":1675676225,"u":"Vast0rn","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-27T18:00:21.975Z","type":"join","id":10999437534,"u":"berry_meadow2","to":20,"roleId":30919761,"toName":"Security Cadet"}
