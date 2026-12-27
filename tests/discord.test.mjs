@@ -140,6 +140,18 @@ test('a post Discord never answered is not posted again, and somebody is told', 
   assert.deepEqual(titles(), ['#UC-3 boss']);
 });
 
+test('one post Discord refuses does not hold up the others', async () => {
+  for (const code of [50035, 200001]) {
+    fs.rmSync(file('discord-log.ndjson'), { force: true });
+    [calls, answers] = [[], [{ status: 400, body: { code } }]];
+    const r = await run();
+    assert.deepEqual([r.posted, r.waiting], [1, 1]);
+    assert.match(r.problem, /player 9 /);
+    assert.deepEqual(tracker().map((e) => [e.n, e.id]), [[1, 3]], 'no number is wasted');
+  }
+  assert.deepEqual(await run(), { posted: 1, waiting: 0, problem: null }, 'accepted later after all');
+});
+
 test('a short rate limit is waited out', async () => {
   answers = [{ status: 429, body: { retry_after: 1.5 } }];
   assert.equal((await run()).posted, 2);

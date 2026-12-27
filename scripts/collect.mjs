@@ -37,7 +37,7 @@ const F = {
 const SNAPSHOT_EVERY_MS = 6 * 3600 * 1000;
 
 /** Who holds what right now, plus the roles we failed to read. */
-async function fetchRoster(client, groupId, roles, cfg, log) {
+async function fetchRoster(client, groupId, roles, held, cfg, log) {
   const current = new Map(); // userId -> { u, d, rank, roleId, base }
   const failed = new Map();  // roleId -> role
 
@@ -69,9 +69,10 @@ async function fetchRoster(client, groupId, roles, cfg, log) {
     log.log(`  ${role.name} (rank ${role.rank}): ${total}`);
   };
 
-  // Rank 0 is Roblox's "Guest" and never has members; empty roles need no request.
+  // Rank 0 is Roblox's "Guest" and never has members. Empty roles need no request, unless
+  // we know people in them: then a count of 0 may be Roblox's mistake, so look for real.
   let queue = roles
-    .filter((r) => r.rank > 0 && (r.isBase || r.memberCount !== 0))
+    .filter((r) => r.rank > 0 && (r.isBase || r.memberCount !== 0 || held.has(r.id)))
     .sort((a, b) => b.rank - a.rank);
   const passes = cfg.rolePasses ?? 3;
   for (let pass = 1; pass <= passes && queue.length; pass++) {
@@ -115,22 +116,32 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
   if (!roles.length) throw new Error('Group returned no roles');
   const nameOf = (id) => roles.find((r) => r.id === id)?.name ?? null;
 
-  const { current, failed } = await fetchRoster(client, cfg.groupId, roles, cfg.collection || {}, log);
+  const state = new Map((await loadNDJSON(F.members)).map((m) => [m.id, m]));
+  const held = new Set([...state.values()].filter((m) => !m.left).map((m) => m.ri));
+
+  const { current, failed } = await fetchRoster(client, cfg.groupId, roles, held, cfg.collection || {}, log);
   if (!current.size) throw new Error('Fetched an empty roster; refusing to overwrite state.');
   const complete = failed.size === 0;
   if (!complete) log.log(`WARNING: ${failed.size} role(s) unreadable. Nobody is marked as moved or gone because of them.`);
 
   /* ---- compare with what we knew ---------------------------------------- */
 
-  const state = new Map((await loadNDJSON(F.members)).map((m) => [m.id, m]));
   const before = new Map([...state].map(([id, m]) => [id, JSON.stringify(m)]));
   const firstRun = state.size === 0;
   const events = [];
+
+  // Every name change becomes a Discord post. The most ever seen in one check is 3, so
+  // blank names, or a crowd renamed all at once, mean Roblox sent us something wrong.
+  const renamed = [...current].filter(([id, live]) => live.u && state.has(id) && state.get(id).u !== live.u).length;
+  const maxRenames = cfg.tracking?.maxRenamesPerCheck ?? Math.max(20, Math.round(state.size * 0.05));
+  const trustNames = renamed <= maxRenames;
+  if (!trustNames) log.log(`WARNING: ${renamed} different usernames at once. Not believed, the known names are kept.`);
 
   for (const [id, live] of current) {
     const rec = state.get(id);
 
     if (!rec) {
+      if (!live.u) continue; // no name yet: they are added by a later check
       state.set(id, {
         id, u: live.u, d: live.d, r: live.rank, ri: live.roleId,
         fs: nowISO, since: nowISO, boot: firstRun,
@@ -147,8 +158,8 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
     delete rec.ls; // written by older versions; it changed every line on every run
     rec.miss = 0;
     delete rec.missAt;
-    rec.d = live.d;
-    if (rec.u !== live.u) {
+    if (live.u && trustNames) rec.d = live.d;
+    if (live.u && trustNames && rec.u !== live.u) {
       (rec.names ||= []).push([nowISO, rec.u]);
       events.push({ t: nowISO, type: 'rename', id, u: live.u, from: rec.u });
       rec.u = live.u;
@@ -165,7 +176,7 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
     delete rec.noroleAt;
 
     if (rec.left) {
-      events.push({ t: nowISO, type: 'rejoin', id, u: live.u, to: live.rank, roleId: live.roleId, toName: nameOf(live.roleId) });
+      events.push({ t: nowISO, type: 'rejoin', id, u: rec.u, to: live.rank, roleId: live.roleId, toName: nameOf(live.roleId) });
       rec.left = null;
     } else if (rec.ri !== live.roleId) {
       // The role they were in could not be read, so a lower one proves nothing.
@@ -173,7 +184,7 @@ export async function collect({ cfg, now = Date.now(), log = new Logger(F.log) }
       events.push({
         t: nowISO,
         type: live.rank > rec.r ? 'promote' : live.rank < rec.r ? 'demote' : 'lateral',
-        id, u: live.u, from: rec.r, to: live.rank,
+        id, u: rec.u, from: rec.r, to: live.rank,
         fromRoleId: rec.ri, roleId: live.roleId, fromName: nameOf(rec.ri), toName: nameOf(live.roleId),
         heldDays: +((now - Date.parse(rec.since || rec.fs)) / 86400000).toFixed(3),
       });

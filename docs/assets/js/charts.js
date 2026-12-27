@@ -128,7 +128,8 @@ function hover(svg, count, xOf, onItem, onLeave, onPick) {
 export function lineChart(box, { points, label, unit }) {
   mount(box, label, (svg, width, height) => {
     const values = points.map((p) => p.value);
-    const t = ticks(Math.min(...values), Math.max(...values));
+    const least = Math.min(...values);
+    const t = ticks(least, Math.max(least + 1, ...values)); // a flat line still needs a scale
     const lo = t[0];
     const hi = t[t.length - 1];
     const x = (i) => PAD.left + (points.length < 2 ? 0 : (i / (points.length - 1)) * (width - PAD.left - PAD.right - 6));

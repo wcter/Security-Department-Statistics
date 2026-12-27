@@ -44,6 +44,8 @@ A GitHub workflow asks to run every 15 minutes, but GitHub skips most scheduled 
 
 Someone counts as gone after being missing for at least two checks in a row and at least an hour (`leaveGracePeriod` and `leaveGraceMinutes` in `config.json`), so a short Roblox glitch does not look like people leaving.
 
+Blank usernames are ignored, and so is about 5% of the group or more being renamed in one check (`maxRenamesPerCheck` under `tracking` changes that limit), because every name change becomes a Discord post.
+
 A check that finds nothing new commits nothing, apart from an hourly "still alive" update. The site shows when the group was last checked, and says so when that is more than 6 hours ago.
 
 ### Username changes on Discord

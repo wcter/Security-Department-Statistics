@@ -41,7 +41,7 @@ function ago(t) {
 
 /* ------------------------------------------------------------------- data */
 
-const db = { avatars: {}, status: null, members: [], byId: new Map(), events: [], now: 0, lastVisit: null };
+const db = { avatars: {}, status: null, members: [], byId: new Map(), events: [], now: 0, lastVisit: null, newsFrom: null };
 const roleName = (i) => db.status.roles[i]?.name ?? 'Unknown';
 
 async function getJSON(file) {
@@ -107,7 +107,7 @@ const KINDS = {
 
 const picture = (id) => (db.avatars[id]
   ? `<img src="https://tr.rbxcdn.com/30DAY-AvatarHeadshot-${db.avatars[id]}-Png/100/100/AvatarHeadshot/Webp/noFilter" alt="" loading="lazy">` : '');
-const avatar = (m, big) => `<span class="avatar${big ? ' big' : ''}" data-id="${m.id}" aria-hidden="true">${esc(m.username[0].toUpperCase())}${picture(m.id)}</span>`;
+const avatar = (m, big) => `<span class="avatar${big ? ' big' : ''}" data-id="${m.id}" aria-hidden="true">${esc((m.username[0] || '?').toUpperCase())}${picture(m.id)}</span>`;
 
 const signed = (n) => (n ? `${n > 0 ? '+' : '−'}${num(Math.abs(n))}` : '');
 /** A tiny line without axes, scaled to its own range. */
@@ -241,14 +241,14 @@ PAGES.overview = () => {
     const end = m.current ? now : months[i - 1].from - 1;
     return hashFor('activity', { on: isoDay(m.from), for: Math.round((startOfDay(end) - startOfDay(m.from)) / DAY) + 1 });
   };
-  const sinceVisit = db.lastVisit && countChanges(events, db.lastVisit);
+  const sinceVisit = db.lastVisit && countChanges(events, db.newsFrom);
   summary = summaryText({ span: span.replace('in the ', ''), people, growth, n, climbers, from: period.from });
   const news = sinceVisit && Object.values(sinceVisit).some(Boolean);
 
   return {
     html: `
     ${pageHead('Overview', `What changed ${span}.`, ['<button class="field" type="button" id="copy">Copy summary</button>', periodPicker()])}
-    ${news ? `<a class="since" href="${hashFor('activity', { since: Math.floor(db.lastVisit) })}">
+    ${news ? `<a class="since" href="${hashFor('activity', { since: Math.floor(db.newsFrom) })}">
       <b>Since your last visit ${ago(db.lastVisit)}:</b> ${changeSummary(sinceVisit)} <span class="go">See them</span></a>` : ''}
     <div class="tiles">
       <a class="tile" href="${hashFor('members', {})}"><span class="tile-label">Members now</span><b>${num(people)}</b>
@@ -577,13 +577,19 @@ document.addEventListener('input', (e) => {
   if (e.target.dataset.param !== 'q') return;
   clearTimeout(typing);
   const { value } = e.target;
-  typing = setTimeout(() => setParam('q', value), 120);
+  const { page } = route;
+  typing = setTimeout(() => { if (route.page === page) setParam('q', value); }, 120);
 });
 document.addEventListener('change', (e) => {
   const { param: key } = e.target.dataset;
   if (key && key !== 'q') setParam(key, e.target.value);
 });
 document.addEventListener('click', (e) => {
+  if (e.target.matches('.skip')) { // "#main" would be read as the name of a page
+    e.preventDefault();
+    $('#main').focus();
+    return;
+  }
   if (e.target.id === 'more') {
     const y = scrollY;
     shown += PAGE_SIZE;
@@ -618,38 +624,46 @@ $('#profile').addEventListener('close', () => {
 document.addEventListener('error', (e) => { if (e.target.closest?.('.avatar')) e.target.remove(); }, true);
 addEventListener('hashchange', navigate);
 
-/** Pick up new data without a reload, but not while a profile or a search is in use. */
+/** Pick up new data without a reload, but not while a profile is open. */
 async function refresh() {
   showFreshness();
   if (document.hidden) return;
   try {
     const status = await getJSON('status.json');
     if (status.checkedAt === db.status.checkedAt) return;
-    if ($('#profile').open || document.activeElement?.dataset?.param) return;
+    if ($('#profile').open) return;
     await load();
     const y = scrollY;
-    render();
+    render({ keepFocus: true });
     scrollTo(0, y);
     showFreshness();
     loadAvatars(); // newcomers' pictures
   } catch { /* offline: the page keeps working with what it has */ }
 }
 
-/** "Since your last visit" means since the previous sitting, not the previous reload. */
+/**
+ * "Since your last visit" means since the previous sitting, not the previous reload. News
+ * counts from the newest data shown back then, not from the clock: a change can be noticed
+ * just before a visit and only reach the site just after it.
+ */
 function rememberVisit() {
   try {
     const now = Date.now() / 1000;
     const seen = JSON.parse(localStorage.getItem('visit') || 'null');
-    db.lastVisit = seen && now - seen.last > HOUR ? seen.last : seen?.previous ?? null;
-    const save = () => localStorage.setItem('visit', JSON.stringify({ last: Date.now() / 1000, previous: db.lastVisit }));
+    const newSitting = seen && now - seen.last > HOUR;
+    db.lastVisit = newSitting ? seen.last : seen?.previous ?? null;
+    db.newsFrom = (newSitting ? seen.newsFrom : seen?.previousNewsFrom) ?? db.lastVisit;
+    const save = () => localStorage.setItem('visit', JSON.stringify({
+      last: Date.now() / 1000, previous: db.lastVisit, newsFrom: db.now + 1, previousNewsFrom: db.newsFrom,
+    }));
     save();
     addEventListener('pagehide', save);
   } catch { /* storage is blocked: the strip just never shows */ }
 }
 
 try {
-  rememberVisit();
   await load();
+  rememberVisit();
   $('#title').textContent = db.status.title;
   $('#foot').innerHTML = `<p>${esc(db.status.scope)}
     ${db.status.hiddenPeople ? `${plural(db.status.hiddenPeople, 'account is', 'accounts are')} left out in total, so Roblox shows a slightly higher number.` : ''}</p>

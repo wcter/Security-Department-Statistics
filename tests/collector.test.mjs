@@ -18,8 +18,8 @@ const ROLES = [
 const INTERN = 101, CADET = 120, GUARD = 140, COUNCIL = 252, OVERSEER = 253, MEMBER = 100;
 
 const hashOf = (id) => String(id).padStart(32, 'A');
-const api = { cutShort: null, pictures: false, asked: 0, roster: {}, limited: new Set(), limitOnce: 0 };
-const user = (id) => ({ userId: id, username: `user${id}`, displayName: `User ${id}` });
+const api = { names: null, zeroCounts: false, cutShort: null, pictures: false, asked: 0, roster: {}, limited: new Set(), limitOnce: 0 };
+const user = (id) => ({ userId: id, username: api.names ? api.names(id) : `user${id}`, displayName: `User ${id}` });
 
 let server; let dir; let collect;
 const HOUR = 3600e3;
@@ -38,7 +38,7 @@ before(async () => {
     const everyone = [...new Set(Object.values(api.roster).flat())].sort((a, b) => a - b);
     if (api.limitOnce > 0) { api.limitOnce--; return send({}, 429); }
     if (url.pathname.endsWith('/roles')) {
-      return send({ roles: ROLES.map((r) => ({ ...r, memberCount: r.isBase ? everyone.length : (api.roster[r.id] || []).length })) });
+      return send({ roles: ROLES.map((r) => ({ ...r, memberCount: r.isBase ? everyone.length : api.zeroCounts ? 0 : (api.roster[r.id] || []).length })) });
     }
     const m = url.pathname.match(/\/roles\/(\d+)\/users$/);
     if (!m) return send({ id: 7, name: 'Test group', memberCount: everyone.length });
@@ -59,7 +59,7 @@ before(async () => {
 after(() => { server.close(); fs.rmSync(dir, { recursive: true, force: true }); });
 beforeEach(() => {
   fs.rmSync(dir, { recursive: true, force: true });
-  Object.assign(api, { roster: { [INTERN]: [1, 2, 3], [CADET]: [4], [OVERSEER]: [9] }, limited: new Set(), limitOnce: 0, pictures: false, asked: 0, cutShort: null });
+  Object.assign(api, { roster: { [INTERN]: [1, 2, 3], [CADET]: [4], [OVERSEER]: [9] }, limited: new Set(), limitOnce: 0, pictures: false, asked: 0, cutShort: null, names: null, zeroCounts: false });
 });
 
 const cfg = {
@@ -88,6 +88,34 @@ test('joins, promotions, demotions and departures are logged', async () => {
   assert.deepEqual(types(await run(60)), ['leave:3'], 'only after a second miss');
   api.roster[INTERN].push(3);
   assert.deepEqual(types(await run()), ['rejoin:3']);
+});
+
+test('blank usernames, or a crowd renamed at once, are not believed', async () => {
+  const crowd = Array.from({ length: 30 }, (_, i) => 1001 + i);
+  api.roster = { [INTERN]: crowd, [CADET]: [4] };
+  await run();
+  for (const names of [() => '', () => null, (id) => `wrong${id}`]) {
+    api.names = names;
+    assert.deepEqual(types(await run()), []);
+    assert.equal(member(4).u, 'user4');
+  }
+  api.names = () => '';
+  api.roster = { [INTERN]: [...crowd, 4], [CADET]: [] };
+  assert.deepEqual((await run()).events.map((e) => [e.type, e.u]), [['demote', 'user4']], 'other changes still count, under the known name');
+  api.roster = { [INTERN]: crowd, [CADET]: [4] };
+  await run();
+  api.names = (id) => (id === 5 ? '' : id === 4 ? 'Real_Change' : `user${id}`);
+  api.roster[CADET] = [4, 5];
+  assert.deepEqual(types(await run()), ['rename:4'], 'one real change is still logged, a nameless newcomer waits');
+  api.names = (id) => (id === 4 ? 'Real_Change' : `user${id}`);
+  assert.deepEqual(types(await run()), ['join:5']);
+});
+
+test('rank counts of zero do not empty the ranks', async () => {
+  await run();
+  api.zeroCounts = true;
+  for (let i = 0; i < 6; i++) assert.deepEqual(types(await run()), []);
+  assert.equal(member(4).ri, CADET);
 });
 
 test('someone is only gone after an hour, however often the group is checked', async () => {

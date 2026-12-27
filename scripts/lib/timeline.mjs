@@ -76,7 +76,10 @@ function dropBaseRoleNoise(entries, baseIds) {
   return squash(out);
 }
 
-/** A run of A,B,A,B,A,B is one person holding both roles. Keep the higher one. */
+/**
+ * A run of A,B,A,B,A,B is one person holding both roles. Keep the higher one, but the
+ * very last entry is what they hold now, so that one always counts.
+ */
 function settleDualRoles(entries, rankOf) {
   const out = [];
   let i = 0;
@@ -88,6 +91,7 @@ function settleDualRoles(entries, rankOf) {
     }
     if (end - i >= FLIP_FLOP) {
       out.push([entries[i][0], rankOf(pair[0]) >= rankOf(pair[1]) ? pair[0] : pair[1]]);
+      if (end === entries.length) out.push(entries[end - 1]);
       i = end;
     } else {
       out.push(entries[i]);

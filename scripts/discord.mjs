@@ -46,6 +46,9 @@ const REASONS = {
 const NEVER_SENT = new Set(['ENOTFOUND', 'EAI_AGAIN', 'ECONNREFUSED', 'UND_ERR_CONNECT_TIMEOUT']);
 const NOT_PROCESSED = new Set([502, 503]); // Discord: "wait a bit and retry"
 
+/** Discord objects to this one post: invalid, or stopped by AutoMod. The others can go on. */
+const THIS_POST_ONLY = new Set([50035, 200000, 200001, 240000]);
+
 /** Characters Discord would read as formatting. */
 const plain = (s) => String(s).replace(/[\\_*~`|>]/g, '\\$&');
 const code = (s) => `\`${String(s).replace(/`/g, '')}\``;
@@ -102,7 +105,7 @@ export function findChanges({ members, vis, entries, startedAt }) {
 
 /**
  * `unsure` means the request may have gone through even though we got no proper answer.
- * @returns {Promise<{ok: true, body: object} | {ok: false, why: string, temporary: boolean, unsure?: boolean}>}
+ * @returns {Promise<{ok: true, body: object} | {ok: false, why: string, temporary: boolean, unsure?: boolean, skip?: boolean}>}
  */
 async function send(fetcher, url, init, wait) {
   for (let attempt = 1; ; attempt++) {
@@ -126,7 +129,7 @@ async function send(fetcher, url, init, wait) {
       return { ok: false, why: `Discord is busy (${res.status})`, temporary: true, unsure: res.status >= 500 && !NOT_PROCESSED.has(res.status) };
     }
     const number = Number(body.code) || 0;
-    return { ok: false, why: REASONS[number] || `Discord refused it (${res.status}, code ${number})`, temporary: number === 160006 };
+    return { ok: false, why: REASONS[number] || `Discord refused it (${res.status}, code ${number})`, temporary: number === 160006, skip: THIS_POST_ONLY.has(number) };
   }
 }
 
@@ -189,6 +192,10 @@ export async function postChanges({
     const sent = await post(buildPost({
       names, backlog, id: m.id, tag: tagId, reference: reference + 1, roleName: !role || role.isBase ? 'No rank' : role.name,
     }));
+    if (sent.skip) { // tried again on every check, without holding up the rest
+      result.problem = `the entry for player ${m.id} was not accepted: ${sent.why}`;
+      continue;
+    }
     if (!sent.ok && !sent.unsure) return stop(sent.why, !sent.temporary);
     reference++;
     appendNDJSON(logFile, [{ n: reference, t: now().toISOString(), id: m.id, u: m.u, ...(sent.ok ? {} : { unsure: true }) }]);

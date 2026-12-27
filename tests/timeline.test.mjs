@@ -45,10 +45,10 @@ test('a join first seen as Member keeps its time and gains the real role', () =>
 });
 
 test('constant flipping between two roles settles on the higher one', () => {
-  assert.deepEqual(
-    clean(person(5, [0, CADET], [10, INTERN], [17, GUARD], [17.3, INTERN], [24, GUARD], [24.3, INTERN], [30, GUARD], [30.3, INTERN])),
-    [[0, CADET], [10, GUARD]]
-  );
+  const flips = [[0, CADET], [10, INTERN], [17, GUARD], [17.3, INTERN], [24, GUARD], [24.3, INTERN], [30, GUARD]];
+  assert.deepEqual(clean(person(5, ...flips)), [[0, CADET], [10, GUARD]]);
+  assert.deepEqual(clean(person(5, ...flips, [90, INTERN])), [[0, CADET], [10, GUARD], [90, INTERN]], 'a real demotion afterwards shows');
+  assert.deepEqual(clean(person(5, ...flips, [90, CADET])), [[0, CADET], [10, GUARD], [90, CADET]]);
 });
 
 test('real demotions, departures and returns survive', () => {
