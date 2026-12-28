@@ -32,21 +32,21 @@
     "id": 30919798,
     "name": "Security Agent",
     "rank": 30,
-    "memberCount": 172,
+    "memberCount": 171,
     "color": 0
   },
   {
     "id": 135066020,
     "name": "Security Guard",
     "rank": 40,
-    "memberCount": 146,
+    "memberCount": 145,
     "color": 0
   },
   {
     "id": 135248009,
     "name": "Security Sentry",
     "rank": 50,
-    "memberCount": 134,
+    "memberCount": 136,
     "color": 0
   },
   {

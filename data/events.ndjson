@@ -2665,3 +2665,6 @@
 {"t":"2026-12-27T18:00:21.975Z","type":"join","id":10999437534,"u":"berry_meadow2","to":20,"roleId":30919761,"toName":"Security Cadet"}
 {"t":"2026-12-27T19:15:15.727Z","type":"leave","id":5009309693,"u":"meadow_berries","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
 {"t":"2026-12-28T03:15:27.479Z","type":"leave","id":1703768970,"u":"partialbeings","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-28T12:15:27.422Z","type":"promote","id":2242131897,"u":"Its_Glitch669","from":40,"to":50,"fromRoleId":135066020,"roleId":135248009,"fromName":"Security Guard","toName":"Security Sentry","heldDays":144.908}
+{"t":"2026-12-28T12:15:27.422Z","type":"promote","id":503030719,"u":"PuggTheKing","from":40,"to":50,"fromRoleId":135066020,"roleId":135248009,"fromName":"Security Guard","toName":"Security Sentry","heldDays":4.946}
+{"t":"2026-12-28T12:15:27.422Z","type":"promote","id":1713569051,"u":"jailprisonandpolice","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":5.269}
