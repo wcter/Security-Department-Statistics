@@ -2741,3 +2741,4 @@
 {"t":"2026-12-29T04:45:14.100Z","type":"promote","id":3014249048,"u":"NlghtRising","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":27.113}
 {"t":"2026-12-29T09:00:23.953Z","type":"leave","id":1903096561,"u":"TDHappySmart","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
 {"t":"2026-12-29T14:45:16.086Z","type":"join","id":405088131,"u":"D0G3K1D1284","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-29T17:15:33.392Z","type":"rejoin","id":278632062,"u":"aIqemist","to":1,"roleId":12884901889,"toName":"Member"}
