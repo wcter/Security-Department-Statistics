@@ -2748,3 +2748,7 @@
 {"t":"2026-12-29T20:45:16.175Z","type":"leave","id":156370255,"u":"beratsym1","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
 {"t":"2026-12-29T21:30:33.335Z","type":"leave","id":361544578,"u":"EternaILady","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
 {"t":"2026-12-29T22:00:23.953Z","type":"leave","id":248185284,"u":"AK20009","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-29T22:15:14.503Z","type":"promote","id":2450491946,"u":"dexter20_17","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":61.695}
+{"t":"2026-12-29T22:15:14.503Z","type":"promote","id":5756629976,"u":"TheSecretExplorer0","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":4.223}
+{"t":"2026-12-29T22:15:14.503Z","type":"promote","id":2270739230,"u":"cryfern","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":4.528}
+{"t":"2026-12-29T22:15:14.503Z","type":"rejoin","id":4793542911,"u":"DeroTheDeer","to":1,"roleId":70762197,"toName":"Security Intern"}
