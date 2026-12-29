@@ -2731,3 +2731,8 @@
 {"t":"2026-12-29T02:15:14.266Z","type":"join","id":4076084571,"u":"improforthisrespecme","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-29T02:15:14.266Z","type":"join","id":2281864396,"u":"TyrantFrag","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-29T02:15:14.266Z","type":"join","id":3384285426,"u":"CapitaoFrancisco1","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-29T02:30:18.961Z","type":"promote","id":1512390363,"u":"kwkingem200981","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":3.706}
+{"t":"2026-12-29T02:30:18.961Z","type":"join","id":1385449158,"u":"muz12549","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-29T02:30:18.961Z","type":"join","id":408370142,"u":"Sarman09","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-29T02:30:18.961Z","type":"join","id":1981536896,"u":"Tilted_xer","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-29T02:30:18.961Z","type":"rejoin","id":1388272610,"u":"madpro587755","to":1,"roleId":70762197,"toName":"Security Intern"}
