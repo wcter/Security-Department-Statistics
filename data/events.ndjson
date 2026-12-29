@@ -2746,3 +2746,4 @@
 {"t":"2026-12-29T18:45:14.141Z","type":"leave","id":5408786539,"u":"alqemizst","from":50,"fromRoleId":135248009,"fromName":"Security Sentry"}
 {"t":"2026-12-29T20:30:19.323Z","type":"join","id":361539855,"u":"itzW0lf","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-29T20:45:16.175Z","type":"leave","id":156370255,"u":"beratsym1","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
+{"t":"2026-12-29T21:30:33.335Z","type":"leave","id":361544578,"u":"EternaILady","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
