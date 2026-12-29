@@ -2723,3 +2723,4 @@
 {"t":"2026-12-28T23:15:19.945Z","type":"promote","id":7286093939,"u":"theguhunit1234","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":145.366}
 {"t":"2026-12-28T23:15:19.945Z","type":"promote","id":705764285,"u":"Stanleycap10000","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":0.281}
 {"t":"2026-12-28T23:15:19.945Z","type":"promote","id":11805551189,"u":"Chraadh","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":0.281}
+{"t":"2026-12-29T00:30:18.802Z","type":"leave","id":10594375372,"u":"pathOS_Admissions","from":185,"fromRoleId":30919815,"fromName":"--------------------"}
