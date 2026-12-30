@@ -2769,3 +2769,4 @@
 {"t":"2026-12-30T21:30:18.156Z","type":"promote","id":974551287,"u":"Xanopheus","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":2.01}
 {"t":"2026-12-30T21:30:18.156Z","type":"promote","id":1062456711,"u":"DementedCanadian","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":5.497}
 {"t":"2026-12-30T21:30:18.156Z","type":"promote","id":1426717398,"u":"adrin26438","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":101.699}
+{"t":"2026-12-30T22:00:22.653Z","type":"rejoin","id":418539409,"u":"robuxmaster122221","to":1,"roleId":70762197,"toName":"Security Intern"}
