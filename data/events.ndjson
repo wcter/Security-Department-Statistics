@@ -2754,3 +2754,4 @@
 {"t":"2026-12-29T22:15:14.503Z","type":"rejoin","id":4793542911,"u":"DeroTheDeer","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-29T23:00:24.871Z","type":"join","id":4314137986,"u":"Maniesta_VC","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-29T23:00:24.871Z","type":"leave","id":2033149302,"u":"killer4killer2","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-30T01:45:14.660Z","type":"demote","id":4888818373,"u":"Meapmr_1","from":50,"to":1,"fromRoleId":135248009,"roleId":70762197,"fromName":"Security Sentry","toName":"Security Intern","heldDays":17.834}
