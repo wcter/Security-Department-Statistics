@@ -2765,3 +2765,7 @@
 {"t":"2026-12-30T18:41:00.422Z","type":"join","id":4172888962,"u":"Hakerfam4","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-30T21:00:24.833Z","type":"join","id":1118536628,"u":"keegsterman12","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-30T21:00:24.833Z","type":"leave","id":894726855,"u":"matula99","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-30T21:30:18.156Z","type":"promote","id":1250801978,"u":"truckmac1331","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":13.898}
+{"t":"2026-12-30T21:30:18.156Z","type":"promote","id":974551287,"u":"Xanopheus","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":2.01}
+{"t":"2026-12-30T21:30:18.156Z","type":"promote","id":1062456711,"u":"DementedCanadian","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":5.497}
+{"t":"2026-12-30T21:30:18.156Z","type":"promote","id":1426717398,"u":"adrin26438","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":101.699}
