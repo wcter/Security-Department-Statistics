@@ -2804,3 +2804,4 @@
 {"t":"2026-12-31T16:30:14.697Z","type":"promote","id":1106262805,"u":"TshirtDudeMan","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":5.047}
 {"t":"2026-12-31T16:30:14.697Z","type":"join","id":187122757,"u":"snapesa","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-31T16:45:10.405Z","type":"join","id":2530165513,"u":"CoolPerson4Days","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T17:15:14.924Z","type":"leave","id":972256565,"u":"armymenkk","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
