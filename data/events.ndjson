@@ -2788,3 +2788,8 @@
 {"t":"2026-12-31T05:30:22.832Z","type":"join","id":1188463700,"u":"Bittson3","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-31T06:45:36.702Z","type":"promote","id":4104892929,"u":"ComedyRuby","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":7.716}
 {"t":"2026-12-31T06:45:36.702Z","type":"promote","id":418539409,"u":"robuxmaster122221","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":0.365}
+{"t":"2026-12-31T07:30:17.453Z","type":"promote","id":3038831102,"u":"NvyVortex","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":4.672}
+{"t":"2026-12-31T07:30:17.453Z","type":"promote","id":1492863092,"u":"jovanlaikayyuen","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":30.238}
+{"t":"2026-12-31T07:30:17.453Z","type":"promote","id":2256095262,"u":"Avytar8675309","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":7.748}
+{"t":"2026-12-31T07:30:17.453Z","type":"promote","id":1516213158,"u":"Jaden2Black","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":1.156}
+{"t":"2026-12-31T07:30:17.453Z","type":"join","id":1876928934,"u":"arekawd","to":1,"roleId":70762197,"toName":"Security Intern"}
