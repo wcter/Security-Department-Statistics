@@ -2794,3 +2794,5 @@
 {"t":"2026-12-31T07:30:17.453Z","type":"promote","id":1516213158,"u":"Jaden2Black","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":1.156}
 {"t":"2026-12-31T07:30:17.453Z","type":"join","id":1876928934,"u":"arekawd","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-31T09:45:12.385Z","type":"rejoin","id":3531577212,"u":"Moo_Official26","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T12:30:17.827Z","type":"join","id":2923770327,"u":"BravoWare","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T12:30:17.827Z","type":"join","id":1638214573,"u":"100cat_gaming","to":1,"roleId":70762197,"toName":"Security Intern"}
