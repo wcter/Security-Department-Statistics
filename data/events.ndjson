@@ -2770,3 +2770,14 @@
 {"t":"2026-12-30T21:30:18.156Z","type":"promote","id":1062456711,"u":"DementedCanadian","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":5.497}
 {"t":"2026-12-30T21:30:18.156Z","type":"promote","id":1426717398,"u":"adrin26438","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":101.699}
 {"t":"2026-12-30T22:00:22.653Z","type":"rejoin","id":418539409,"u":"robuxmaster122221","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T00:10:08.633Z","type":"join","id":1729785048,"u":"AboveDeceased","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T00:10:08.633Z","type":"join","id":5086561909,"u":"aivtaL_LatviaSIU","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T00:10:08.633Z","type":"join","id":1138446869,"u":"Bratanablack","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T00:10:08.633Z","type":"join","id":631385541,"u":"Chizloxia","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T00:10:08.633Z","type":"join","id":847940337,"u":"falasl","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T00:10:08.633Z","type":"join","id":183751594,"u":"flietje_kalamel","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T00:10:08.633Z","type":"join","id":317916721,"u":"JoJokind","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T00:10:08.633Z","type":"join","id":509421765,"u":"Sharky65749","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T00:10:08.633Z","type":"join","id":308477776,"u":"TylerD2323","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T00:10:08.633Z","type":"join","id":8965417745,"u":"UnreaIAntics","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2026-12-31T00:10:08.633Z","type":"leave","id":1604365250,"u":"jollycloudi","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
