@@ -2798,3 +2798,8 @@
 {"t":"2026-12-31T12:30:17.827Z","type":"join","id":1638214573,"u":"100cat_gaming","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2026-12-31T15:13:28.679Z","type":"leave","id":8986073388,"u":"brezzyz0_0","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
 {"t":"2026-12-31T16:00:22.698Z","type":"leave","id":4793542911,"u":"DeroTheDeer","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
+{"t":"2026-12-31T16:30:14.697Z","type":"promote","id":36624337,"u":"Lix_quid","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":3}
+{"t":"2026-12-31T16:30:14.697Z","type":"promote","id":2503439299,"u":"BeanBoi1202","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":46.43}
+{"t":"2026-12-31T16:30:14.697Z","type":"promote","id":442358056,"u":"komando620","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":2.802}
+{"t":"2026-12-31T16:30:14.697Z","type":"promote","id":1106262805,"u":"TshirtDudeMan","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":5.047}
+{"t":"2026-12-31T16:30:14.697Z","type":"join","id":187122757,"u":"snapesa","to":1,"roleId":70762197,"toName":"Security Intern"}
