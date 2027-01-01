@@ -2820,3 +2820,9 @@
 {"t":"2027-01-01T15:00:22.710Z","type":"join","id":1295814223,"u":"VaryMiserable","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2027-01-01T16:30:15.939Z","type":"leave","id":11009167371,"u":"Alexzz_alt2","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
 {"t":"2027-01-01T18:30:13.661Z","type":"join","id":1624911814,"u":"Kebzn","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2027-01-01T21:15:29.179Z","type":"promote","id":44590845,"u":"Linkibear","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":9.644}
+{"t":"2027-01-01T21:15:29.179Z","type":"promote","id":165414692,"u":"stevenAltair","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":2.708}
+{"t":"2027-01-01T21:15:29.179Z","type":"promote","id":54200084,"u":"t4uzi","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":4.198}
+{"t":"2027-01-01T21:15:29.179Z","type":"promote","id":5414759389,"u":"sprigibulli","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":148.518}
+{"t":"2027-01-01T21:15:29.179Z","type":"promote","id":321274151,"u":"someperson3387","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":1.677}
+{"t":"2027-01-01T21:15:29.179Z","type":"promote","id":2684795688,"u":"suummertag3","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":0.854}
