@@ -2811,3 +2811,8 @@
 {"t":"2027-01-01T00:45:11.846Z","type":"join","id":2684795688,"u":"suummertag3","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2027-01-01T01:45:10.722Z","type":"join","id":1444003286,"u":"OperatorWaffle","to":1,"roleId":70762197,"toName":"Security Intern"}
 {"t":"2027-01-01T03:00:16.183Z","type":"join","id":7100804,"u":"nFAV","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2027-01-01T06:45:11.119Z","type":"promote","id":117008911,"u":"KittenPixl","from":40,"to":50,"fromRoleId":135066020,"roleId":135248009,"fromName":"Security Guard","toName":"Security Sentry","heldDays":82.049}
+{"t":"2027-01-01T06:45:11.119Z","type":"promote","id":3640042403,"u":"helikoptermk","from":30,"to":40,"fromRoleId":30919798,"roleId":135066020,"fromName":"Security Agent","toName":"Security Guard","heldDays":9.326}
+{"t":"2027-01-01T06:45:11.119Z","type":"promote","id":88246964,"u":"ClearlyCatt","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":131.202}
+{"t":"2027-01-01T06:45:11.119Z","type":"promote","id":6135947821,"u":"wassup123628","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":3.385}
+{"t":"2027-01-01T06:45:11.119Z","type":"join","id":3758496963,"u":"bannxsa","to":1,"roleId":70762197,"toName":"Security Intern"}
