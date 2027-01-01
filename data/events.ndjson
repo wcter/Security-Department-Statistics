@@ -2816,3 +2816,4 @@
 {"t":"2027-01-01T06:45:11.119Z","type":"promote","id":88246964,"u":"ClearlyCatt","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":131.202}
 {"t":"2027-01-01T06:45:11.119Z","type":"promote","id":6135947821,"u":"wassup123628","from":20,"to":30,"fromRoleId":30919761,"roleId":30919798,"fromName":"Security Cadet","toName":"Security Agent","heldDays":3.385}
 {"t":"2027-01-01T06:45:11.119Z","type":"join","id":3758496963,"u":"bannxsa","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2027-01-01T14:00:15.865Z","type":"join","id":355228361,"u":"vamendol","to":1,"roleId":70762197,"toName":"Security Intern"}
