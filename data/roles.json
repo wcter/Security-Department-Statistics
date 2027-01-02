@@ -10,7 +10,7 @@
     "id": 12884901889,
     "name": "Member",
     "rank": 1,
-    "memberCount": 1233,
+    "memberCount": 1231,
     "isBase": true,
     "color": 0
   },
@@ -102,14 +102,14 @@
     "id": 30919760,
     "name": "O5 Council",
     "rank": 252,
-    "memberCount": 3,
+    "memberCount": 2,
     "color": 0
   },
   {
     "id": 668323001,
     "name": "Overseer",
     "rank": 253,
-    "memberCount": 2,
+    "memberCount": 0,
     "color": 13
   },
   {
