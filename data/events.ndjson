@@ -2846,3 +2846,4 @@
 {"t":"2027-01-02T10:30:29.467Z","type":"leave","id":521640095,"u":"endlesx","from":60,"fromRoleId":30919801,"fromName":"Security Specialist"}
 {"t":"2027-01-02T13:00:17.832Z","type":"promote","id":1713569051,"u":"jailprisonandpolice","from":40,"to":50,"fromRoleId":135066020,"roleId":135248009,"fromName":"Security Guard","toName":"Security Sentry","heldDays":5.031}
 {"t":"2027-01-02T16:15:12.162Z","type":"promote","id":1123750762,"u":"52uj29co42","from":1,"to":20,"fromRoleId":70762197,"roleId":30919761,"fromName":"Security Intern","toName":"Security Cadet","heldDays":21.438}
+{"t":"2027-01-02T17:00:15.517Z","type":"rejoin","id":195496196,"u":"bumblylittlebunny","to":40,"roleId":135066020,"toName":"Security Guard"}
