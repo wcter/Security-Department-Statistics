@@ -2839,3 +2839,5 @@
 {"t":"2027-01-02T04:30:33.778Z","type":"demote","id":3609332759,"u":"NOTIMETOALT12","from":20,"to":1,"fromRoleId":30919761,"roleId":12884901889,"fromName":"Security Cadet","toName":"Member","heldDays":69.002}
 {"t":"2027-01-02T05:00:29.710Z","type":"leave","id":5227863243,"u":"some_amoeba","from":1,"fromRoleId":70762197,"fromName":"Security Intern"}
 {"t":"2027-01-02T05:15:30.632Z","type":"promote","id":1697875103,"u":"FlamingGl1tch","from":60,"to":100,"fromRoleId":30919801,"roleId":105852384,"fromName":"Security Specialist","toName":"Security Corporal","heldDays":149.617}
+{"t":"2027-01-02T05:45:31.767Z","type":"leave","id":531368459,"u":"TheRealSHOIBILL","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
+{"t":"2027-01-02T05:45:31.767Z","type":"leave","id":11003053907,"u":"Flaskerco","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
