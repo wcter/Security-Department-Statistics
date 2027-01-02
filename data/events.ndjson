@@ -2833,3 +2833,6 @@
 {"t":"2027-01-02T02:45:11.168Z","type":"leave","id":674166621,"u":"wcter","from":253,"fromRoleId":668323001,"fromName":"Overseer"}
 {"t":"2027-01-02T03:00:16.891Z","type":"leave","id":224681952,"u":"wSunix","from":170,"fromRoleId":30919821,"fromName":"Security Lieutenant"}
 {"t":"2027-01-02T03:30:12.127Z","type":"join","id":463799820,"u":"N0TIMETOPARTY","to":20,"roleId":30919761,"toName":"Security Cadet"}
+{"t":"2027-01-02T03:45:15.406Z","type":"join","id":2882570691,"u":"tanksalot1600","to":1,"roleId":70762197,"toName":"Security Intern"}
+{"t":"2027-01-02T03:45:15.406Z","type":"leave","id":195496196,"u":"bumblylittlebunny","from":40,"fromRoleId":135066020,"fromName":"Security Guard"}
+{"t":"2027-01-02T03:45:15.406Z","type":"leave","id":647548205,"u":"Difference33","from":20,"fromRoleId":30919761,"fromName":"Security Cadet"}
