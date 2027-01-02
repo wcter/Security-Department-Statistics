@@ -138,9 +138,15 @@ button.field { min-width: 124px; cursor: pointer; }
 .bars b { text-align: right; font-variant-numeric: tabular-nums; }
 .track { height: 12px; }
 .track i { display: block; height: 100%; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
-.bars.roomy li > * { grid-template-columns: 210px 1fr 90px; padding: 5px 0; }
+.bars.roomy li > * { grid-template-columns: var(--label, 210px) 1fr var(--value, 90px); padding: 5px 0; }
 .bars.roomy .dim { font-weight: 400; display: inline-block; width: 42px; }
 .half > .bars.roomy { flex: 1; display: grid; align-content: space-between; }
+.returns .bars { --label: 150px; --value: 112px; }
+.returns .bars b { white-space: nowrap; }
+.returns .bars .dim { width: auto; min-width: 72px; }
+.returns .track { background: var(--raised); border-radius: 0 4px 4px 0; }
+.returns .track i { background: var(--joined); }
+.returns p b { color: var(--text); }
 
 /* change list */
 .events { margin: 8px -10px -8px; }
@@ -166,6 +172,7 @@ button.field { min-width: 124px; cursor: pointer; }
 .climber .what { display: grid; }
 .climber .dim { font-size: 13px; }
 .climber > b { white-space: nowrap; }
+.climber .end { display: grid; text-align: right; white-space: nowrap; }
 
 /* tables */
 .table { padding: 0; overflow: hidden; }
@@ -284,7 +291,7 @@ tr:hover .range { background: var(--line); }
   .months tbody th span { display: block; }
   .phone-only { display: block; }
   .top { top: -48px; } /* the name scrolls away, the menu stays */
-  .bars.roomy li > * { grid-template-columns: 1fr 90px; }
+  .bars.roomy li > * { grid-template-columns: 1fr var(--value, 90px); }
   .bars.roomy .track { grid-column: 1 / -1; grid-row: 2; }
   .table:not(.ranks) :is(th, td):is(:nth-child(2), :nth-child(n+4)) { display: none; }
   th, td { padding-inline: 10px; }

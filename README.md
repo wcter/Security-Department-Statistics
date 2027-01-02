@@ -8,7 +8,7 @@ A website showing who joined, left and got promoted in the
 | **Overview** | Is the department growing, who climbed the most, and how did each month go? **Copy summary** gives you a message ready for Discord |
 | **Activity** | Every join, departure, promotion, demotion and name change, by day |
 | **Members** | Who is in the department, at what rank, and for how long? Searching also finds people who left, and the list downloads as a spreadsheet file |
-| **Ranks** | How long does each rank take, what happens to the people in it, and what becomes of new recruits in their first months? |
+| **Ranks** | How long does each rank take, what happens to the people in it, what becomes of new recruits, and who comes back after leaving? |
 
 Search, filters and the period are in the address bar, so any view can be shared as a link. Click a person anywhere to see their full history, or press `/` on any page to search.
 

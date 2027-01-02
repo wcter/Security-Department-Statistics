@@ -94,7 +94,10 @@ export function buildEvents(members) {
       const [since, before] = m.history[i - 1];
       if (before === HIDDEN || role === HIDDEN) return;
       if (role === GONE) events.push({ ...base, type: 'leave', from: before });
-      else if (before === GONE) events.push({ ...base, type: 'rejoin', to: role });
+      else if (before === GONE) {
+        const from = m.history[i - 2]?.[1];
+        events.push({ ...base, type: 'rejoin', from: from >= 0 ? from : null, to: role, after: t - since });
+      }
       else {
         events.push({
           ...base,
@@ -353,6 +356,36 @@ export function buildReached(members, roles, now, days = 30) {
   const reached = [];
   for (let i = roles.length - 1; i >= 0; i--) { sum += best[i]; reached[i] = sum; }
   return { total: recruits.length, days, reached };
+}
+
+/**
+ * Who comes back after leaving. `within` gives, for each number of days, how many had returned
+ * by then out of everyone who left at least that long ago, so a recent departure never counts
+ * as gone for good. Roles the site leaves out are ignored on both sides.
+ */
+export function buildReturns(members, now, fewest = 50) {
+  const gone = members.flatMap((member) => member.history.flatMap(([left, role], i) => {
+    const from = member.history[i - 1]?.[1];
+    const [back = null, to = null] = member.history[i + 1] ?? [];
+    if (role !== GONE || !(from >= 0) || to === HIDDEN) return [];
+    return [{ member, left, from, back, to, again: member.history.slice(i + 2).some(([, r]) => r === GONE) }];
+  }));
+  const returns = gone.filter((g) => g.back !== null)
+    .sort((a, b) => b.back - a.back || a.member.username.localeCompare(b.member.username));
+  const people = [...new Set(returns.map((r) => r.member))];
+  const away = returns.map((r) => r.back - r.left).sort((a, b) => a - b);
+  const settled = returns.filter((r) => r.back + 30 * DAY <= now);
+  return {
+    returns,
+    people: people.length,
+    here: people.filter((m) => m.history[m.history.length - 1][1] >= 0).length,
+    typicalAway: away.length >= MIN_SAMPLE ? percentile(away, 50) : null,
+    monthLater: { people: settled.length, left: settled.filter((r) => roleAt(r.member, r.back + 30 * DAY) === GONE).length },
+    within: [7, 30, 60, 90, 120, 180].map((days) => {
+      const long = gone.filter((g) => g.left + days * DAY <= now);
+      return { days, left: long.length, back: long.filter((g) => g.back !== null && g.back - g.left <= days * DAY).length };
+    }).filter((w) => w.left >= fewest),
+  };
 }
 
 /**

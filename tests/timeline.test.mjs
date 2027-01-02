@@ -132,8 +132,8 @@ test('the list of changes', () => {
   assert.deepEqual(list.map((e) => [
     days(e.t), e.type, e.member.username, ...(e.after ? [days(e.after)] : []), ...(e.back ? ['back'] : []), ...(e.afterIsMinimum ? ['at least'] : []),
   ].join(' ')), [
-    '95 promote c 60', '90 join g', '72 leave h', '70 promote h 10', '70 join i', '60 join h', '50 rejoin d', '35 promote c 30',
-    '30 promote b 10 back', '20 demote b 10', '14 rejoin f', '12 leave f', '10 promote b 10 at least', '8 leave d', '7 join e', '6 join d', '5 join c',
+    '95 promote c 60', '90 join g', '72 leave h', '70 promote h 10', '70 join i', '60 join h', '50 rejoin d 42', '35 promote c 30',
+    '30 promote b 10 back', '20 demote b 10', '14 rejoin f 2', '12 leave f', '10 promote b 10 at least', '8 leave d', '7 join e', '6 join d', '5 join c',
   ]);
   assert.deepEqual(model.countChanges(list, 35 * 86400, 95 * 86400), { joined: 4, left: 1, promoted: 2, demoted: 0 });
   assert.deepEqual(model.headcountAt(SAMPLE, [0, 8, 40, 100].map((d) => d * 86400)), [3, 5, 4, 7]);
@@ -213,6 +213,44 @@ test('where recruits are, by days since they joined', () => {
     assert.deepEqual([days[1], days.length], [step, Math.floor(now / step) + 1], `${now} days`);
     assert.ok([30, 60, 90, 120, 150].filter((d) => d <= now).every((d) => days.includes(d)), `${now} days: the labelled ones are there`);
   }
+});
+
+test('who comes back after leaving', () => {
+  const short = ({ returns, ...rest }) => ({ ...rest, returns: returns.map((r) => [r.member.username, days(r.left), r.from, days(r.back), r.to, r.again].join(' ')) });
+  assert.deepEqual(short(model.buildReturns(SAMPLE, 100 * 86400, 1)), {
+    people: 2, here: 2, typicalAway: null, monthLater: { people: 2, left: 0 },
+    // d left on day 8 and was gone for 42 days, f on day 12 for 2, h on day 72 for good
+    within: [{ days: 7, left: 3, back: 1 }, { days: 30, left: 2, back: 1 }, { days: 60, left: 2, back: 2 }, { days: 90, left: 1, back: 1 }],
+    returns: ['d 8 0 50 0 false', 'f 12 1 14 1 false'],
+  });
+  assert.deepEqual(model.buildReturns(SAMPLE, 100 * 86400).within, [], 'three are too few for percentages');
+  assert.deepEqual(model.buildReturns([], 100 * 86400, 0).returns, []);
+
+  const { GONE, HIDDEN } = model;
+  const group = (...people) => people.map((moves, i) => ({
+    username: `u${i}`, preexisting: false, history: moves.map(([day, role]) => [day * 86400, role]),
+  }));
+  const found = model.buildReturns(group(
+    [[0, 2], [10, GONE], [17, 0], [47, GONE]], // back after exactly 7 days, gone again after exactly 30
+    [[0, 0], [20, GONE], [27.5, 0], [60, GONE], [61, 1]], // back after 7.5 days, and a second time after 1
+    [[0, 1], [5, GONE], [6, HIDDEN]], // came back to a role the site leaves out
+    [[0, HIDDEN], [5, GONE], [6, 0]], // left from one
+    [[0, 0], [93, GONE]], // left exactly 7 days ago
+    [[0, 0], [50, GONE], [70, 0], [100, GONE]], // back for exactly 30 days
+    [[0, 0], [50, GONE], [70.5, 0], [75, 1]], // back for 29.5 days so far
+    [[0, 3], [1, 4]], // never left
+  ), 100 * 86400, 1);
+  assert.deepEqual(short(found), {
+    people: 4, here: 2, typicalAway: 7.5 * 86400, monthLater: { people: 4, left: 2 },
+    within: [{ days: 7, left: 7, back: 2 }, { days: 30, left: 6, back: 5 }, { days: 60, left: 2, back: 2 }, { days: 90, left: 1, back: 1 }],
+    returns: ['u6 50 0 70.5 0 false', 'u5 50 0 70 0 true', 'u1 60 0 61 1 false', 'u1 20 0 27.5 0 true', 'u0 10 2 17 0 true'],
+  });
+  // Everybody left on day 10, came back on day 20 and left again half a day after the first 30.
+  const crowd = (n) => model.buildReturns(group(...Array(n).fill([[0, 0], [10, GONE], [20, 0], [50.5, GONE]])), 190 * 86400);
+  assert.deepEqual([50, 49].map((n) => crowd(n).within.map((w) => w.days)), [[7, 30, 60, 90, 120, 180], [7, 30, 60, 90, 120]]);
+  assert.deepEqual(crowd(50).monthLater, { people: 50, left: 0 });
+  assert.deepEqual(model.buildEvents(group([[0, 2], [10, GONE], [17, 0]], [[0, HIDDEN], [5, GONE], [6, 1]]).map((m) => ({ ...m, names: [] })))
+    .filter((e) => e.type === 'rejoin').map((e) => [e.from, e.to, days(e.after)]), [[2, 0, 7], [null, 1, 1]]);
 });
 
 test('shares are whole numbers that add up to 100', () => {

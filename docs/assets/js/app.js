@@ -1,6 +1,6 @@
 import {
   DAY, HOUR, decodeMembers, describeMember, buildEvents, countChanges, headcountAt, rankSizesAt,
-  buildPeriod, buildBins, buildRankStats, buildPaths, buildReached, buildClimbers, buildMonths, buildCohorts, shares, startOfDay, PATH_RANKS,
+  buildPeriod, buildBins, buildRankStats, buildPaths, buildReached, buildReturns, buildClimbers, buildMonths, buildCohorts, shares, startOfDay, PATH_RANKS,
 } from './model.js';
 import { lineChart, columnChart, shareChart, clearCharts } from './charts.js';
 
@@ -102,7 +102,7 @@ const days = () => (PERIODS.some(([v]) => v === param('days')) ? Number(param('d
 
 const KINDS = {
   join: { icon: '+', cls: 'joined', label: 'Joined' },
-  rejoin: { icon: '+', cls: 'joined', label: 'Rejoined' },
+  rejoin: { icon: '+', cls: 'joined', label: 'Came back' },
   leave: { icon: '−', cls: 'left', label: 'Left' },
   promote: { icon: '↑', cls: 'promoted', label: 'Promoted' },
   demote: { icon: '↓', cls: 'demoted', label: 'Demoted' },
@@ -151,7 +151,8 @@ function eventText(e) {
   const to = `<b>${esc(roleName(e.to))}</b>`;
   switch (e.type) {
     case 'join': return `joined as ${to}`;
-    case 'rejoin': return `came back as ${to}`;
+    case 'rejoin': return `came back as ${to}
+      <span class="dim">${duration(e.after)} after leaving${e.from === null || e.from === e.to ? '' : ` as ${esc(roleName(e.from))}`}</span>`;
     case 'leave': return `left, was <b>${esc(roleName(e.from))}</b>`;
     case 'rename': return `changed name from <b>${esc(e.oldName)}</b>`;
     default: return `${e.type === 'promote' ? 'promoted' : 'demoted'} ${e.back ? 'back ' : ''}to ${to}
@@ -305,7 +306,7 @@ PAGES.overview = () => {
 const TYPES = {
   __proto__: null,
   flow: ['join', 'rejoin', 'leave'],
-  join: ['join', 'rejoin'], leave: ['leave'], promote: ['promote'], demote: ['demote'], rename: ['rename'],
+  join: ['join', 'rejoin'], rejoin: ['rejoin'], leave: ['leave'], promote: ['promote'], demote: ['demote'], rename: ['rename'],
 };
 
 PAGES.activity = () => {
@@ -340,7 +341,7 @@ PAGES.activity = () => {
     html: `
     ${pageHead('Activity', `${plural(list.length, 'change')} ${span}.`, [
       searchBox(), rankFilter(),
-      dropdown('type', 'Type of change', [['', 'All changes'], ['join', 'Joined'], ['leave', 'Left'], ['flow', 'Joined or left'], ['promote', 'Promoted'], ['demote', 'Demoted'], ['rename', 'Name changes']], type),
+      dropdown('type', 'Type of change', [['', 'All changes'], ['join', 'Joined'], ['rejoin', 'Came back'], ['leave', 'Left'], ['flow', 'Joined or left'], ['promote', 'Promoted'], ['demote', 'Demoted'], ['rename', 'Name changes']], type),
       periodPicker(),
     ])}
     <div id="results">${[...groups].map(([day, items]) => `<section class="card day">
@@ -473,6 +474,26 @@ function recruitPaths(paths) {
   };
 }
 
+/** Who left and came back: how many, how soon, and the latest few by name. */
+function returnCards(recruitsAfter30) {
+  const { returns, people, here: stayed, typicalAway, monthLater, within } = buildReturns(db.members, db.now);
+  if (!returns.length) return '';
+  const again = monthLater.people < ENOUGH_PEOPLE ? ''
+    : ` Once back, <b>${pct(monthLater.left, monthLater.people)}% have left again after 30 days</b>${recruitsAfter30 ? `, compared with ${shares(recruitsAfter30.counts)[0]}% of new recruits` : ''}.`;
+  return `<div class="grid">
+    <section class="card half returns"><h2>Who comes back</h2>
+      <p class="dim">${plural(people, 'person has', 'people have')} left and come back${typicalAway ? `, typically after ${duration(typicalAway)}` : ''}.
+        ${num(stayed)} of them ${stayed === 1 ? 'is' : 'are'} still here.${again}</p>
+      ${within.length ? `<ul class="bars roomy">${within.map((w) => `<li><div><span>Back within ${w.days} days</span>
+        <span class="track">${w.back ? `<i style="width:${(w.back / w.left) * 100}%"></i>` : ''}</span>
+        <b>${w.back && !pct(w.back, w.left) ? '<1' : pct(w.back, w.left)}% <span class="dim">${num(w.back)} of ${num(w.left)}</span></b></div></li>`).join('')}</ul>
+      <p class="legend">Each row counts everyone who left at least that long ago.</p>` : ''}</section>
+    <section class="card half"><div class="card-head"><h2>Latest returns</h2><a class="go" href="${hashFor('activity', { type: 'rejoin', days: '0' })}">All returns</a></div>
+      <ul class="events">${returns.slice(0, 6).map((r) => `<li><a class="event climber" href="${here({ who: r.member.id })}">${avatar(r.member)}
+        <span class="what"><strong>${esc(r.member.username)}</strong><span class="dim">Was ${esc(roleName(r.from))}${r.again ? ', left again' : ''}</span></span>
+        <span class="end"><b>${duration(r.back - r.left)} away</b><span class="dim">Back ${shortDate(r.back)}</span></span></a></li>`).join('')}</ul></section></div>`;
+}
+
 PAGES.ranks = () => {
   const { now, status, members } = db;
   const ranks = buildRankStats(members, status.roles, now, buildPeriod(30, now, status.trackingSince).from);
@@ -497,7 +518,8 @@ PAGES.ranks = () => {
       <span class="dim">${[[r.up, 'promoted'], [r.down, 'demoted'], [r.left, 'left']].filter(([n]) => n).map(([n, word]) => `${pct(n, r.seen) || '<1'}% ${word}`).join(', ')}</span>`;
   };
 
-  const paths = recruitPaths(buildPaths(members, status.roles, now));
+  const afterJoining = buildPaths(members, status.roles, now);
+  const paths = recruitPaths(afterJoining);
 
   return {
     after: paths.draw,
@@ -528,7 +550,8 @@ PAGES.ranks = () => {
       <thead><tr><th scope="col">Joined in</th><th scope="col">Recruits</th><th scope="col">Still here</th><th scope="col">Promoted</th><th scope="col">Typical first wait</th><th scope="col">Highest rank</th></tr></thead>
       <tbody>${buildCohorts(members).slice(0, 12).map((c) => `<tr><th scope="row">${monthName(c.from)}<i class="wide-only"> ${year(c.from)}</i></th>
         <td class="n">${num(c.joined)}</td><td class="n">${pct(c.here, c.joined)}%</td><td class="n">${pct(c.promoted, c.joined)}%</td>
-        <td class="n">${c.wait == null ? '<span class="dim">Too few</span>' : duration(c.wait)}</td><td>${esc(roleName(c.best))}</td></tr>`).join('')}</tbody></table></section>`,
+        <td class="n">${c.wait == null ? '<span class="dim">Too few</span>' : duration(c.wait)}</td><td>${esc(roleName(c.best))}</td></tr>`).join('')}</tbody></table></section>
+    ${returnCards(afterJoining?.marks.find((m) => m.day === 30))}`,
   };
 };
 
@@ -547,7 +570,8 @@ function profileHTML(m) {
 
   const history = m.history.map(([t, role], i) => {
     const next = m.history[i + 1];
-    if (role < 0) return `<li class="gone"><strong>${role === -1 ? 'Left the group' : 'Moved out of the department'}</strong><span class="dim">${fullDate(t)}</span></li>`;
+    if (role < 0) return `<li class="gone"><strong>${role === -1 ? 'Left the group' : 'Moved out of the department'}</strong><span class="dim">${fullDate(t)}${next ? ` to ${fullDate(next[0])},
+      ${duration(next[0] - t)}` : ''}</span></li>`;
     const minimum = i === 0 && m.preexisting;
     return `<li><strong>${esc(roleName(role))}</strong><span class="dim">${minimum ? 'Before ' : ''}${fullDate(t)}${next ? ` to ${fullDate(next[0])}` : ' to now'},
       ${atLeast((next ? next[0] : db.now) - t, minimum)}</span></li>`;
