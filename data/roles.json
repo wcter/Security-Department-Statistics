@@ -67,14 +67,14 @@
     "id": 30919802,
     "name": "Security Officer",
     "rank": 150,
-    "memberCount": 10,
+    "memberCount": 9,
     "color": 0
   },
   {
     "id": 30919821,
     "name": "Security Lieutenant",
     "rank": 170,
-    "memberCount": 2,
+    "memberCount": 3,
     "color": 0
   },
   {

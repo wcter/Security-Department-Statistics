@@ -2850,3 +2850,4 @@
 {"t":"2027-01-02T17:15:11.986Z","type":"rejoin","id":1915884565,"u":"DollOfMelancholy","to":50,"roleId":135248009,"toName":"Security Sentry"}
 {"t":"2027-01-02T17:15:11.986Z","type":"rejoin","id":1959939210,"u":"swatboy9765","to":30,"roleId":30919798,"toName":"Security Agent"}
 {"t":"2027-01-02T18:00:16.204Z","type":"promote","id":223873458,"u":"ExiledFromLives","from":100,"to":253,"fromRoleId":105852384,"roleId":668323001,"fromName":"Security Corporal","toName":"Overseer","heldDays":119.888}
+{"t":"2027-01-02T18:15:15.742Z","type":"promote","id":2542240811,"u":"Intel_RookieAlt","from":150,"to":170,"fromRoleId":30919802,"roleId":30919821,"fromName":"Security Officer","toName":"Security Lieutenant","heldDays":150.158}
